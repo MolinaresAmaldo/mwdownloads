@@ -1,0 +1,211 @@
+# Copyright (C) 2026 Amaldo Molinares
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: MWDownloads 2.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mwdownloads/\n"
+"POT-Creation-Date: 2026-12-09 17:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"X-Domain: mwdownloads\n"
+
+msgid "All Downloads"
+msgstr ""
+
+msgctxt "Post type general name"
+msgid "Downloads"
+msgstr ""
+
+msgctxt "Post type singular name"
+msgid "Download"
+msgstr ""
+
+msgid "Downloads"
+msgstr ""
+
+msgid "Download"
+msgstr ""
+
+msgid "Add New"
+msgstr ""
+
+msgid "Add New Download"
+msgstr ""
+
+msgid "Edit Download"
+msgstr ""
+
+msgid "New Download"
+msgstr ""
+
+msgid "View Download"
+msgstr ""
+
+msgid "View Downloads"
+msgstr ""
+
+msgid "Search Downloads"
+msgstr ""
+
+msgid "No downloads found."
+msgstr ""
+
+msgid "No downloads found in Trash."
+msgstr ""
+
+msgid "Cover Image"
+msgstr ""
+
+msgid "Set cover image"
+msgstr ""
+
+msgid "Remove cover image"
+msgstr ""
+
+msgid "Use as cover image"
+msgstr ""
+
+msgid "Downloadable files, certificates, and documents."
+msgstr ""
+
+msgid "Attached File"
+msgstr ""
+
+msgid "No file attached"
+msgstr ""
+
+msgid "FILE"
+msgstr ""
+
+msgid "MWDownloads Search Shortcode:"
+msgstr ""
+
+msgid "Copied!"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "View Public Archive"
+msgstr ""
+
+msgid "Change file"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "No file attached yet"
+msgstr ""
+
+msgid "Select a PDF, document, image, or archive from the Media Library."
+msgstr ""
+
+msgid "Select file"
+msgstr ""
+
+msgid "Total downloads: %s"
+msgstr ""
+
+msgid "Shortcode:"
+msgstr ""
+
+msgid "Select or Upload File"
+msgstr ""
+
+msgid "Use this file"
+msgstr ""
+
+msgid "Searching..."
+msgstr ""
+
+msgid "No matching files found"
+msgstr ""
+
+msgid "Try a different name, ID number, or keyword."
+msgstr ""
+
+msgid "Enter a name, ID number, or keyword above to find your document."
+msgstr ""
+
+msgid "Something went wrong while searching. Please try again."
+msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "Load more results"
+msgstr ""
+
+msgid "%d result found"
+msgstr ""
+
+msgid "%d results found"
+msgstr ""
+
+msgid "Clear search"
+msgstr ""
+
+msgid "Enter a name, ID number, or keyword to find your document."
+msgstr ""
+
+msgid "Search by name, ID or title..."
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Filter by category"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "MWDownloads Search"
+msgstr ""
+
+msgid "Display a modern AJAX search box for certificates and downloadable files."
+msgstr ""
+
+msgid "Search Settings"
+msgstr ""
+
+msgid "Heading"
+msgstr ""
+
+msgid "Subtitle"
+msgstr ""
+
+msgid "Enter a name, ID number, or keyword..."
+msgstr ""
+
+msgid "Input Placeholder"
+msgstr ""
+
+msgid "Button Label"
+msgstr ""
+
+msgid "Results per page"
+msgstr ""
+
+msgid "Show category filter"
+msgstr ""
+
+msgid "Show files before searching"
+msgstr ""
+
+msgid "Keep off to protect personal certificates until a visitor searches."
+msgstr ""
+
+msgid "Limit to Category (slug or ID)"
+msgstr ""
+
+msgid "MWDownloads Search Block"
+msgstr ""
