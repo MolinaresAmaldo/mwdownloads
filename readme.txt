@@ -5,7 +5,7 @@ Tags: downloads, certificates, diplomas, ajax search, files
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,10 @@ Yes. Version 2.0.0 automatically reads the legacy `mwdownloads_files` metadata c
 9. Public frontend search page.
 
 == Changelog ==
+
+= 2.1.1 =
+* Added custom WordPress.org plugin directory icon (128x128 & 256x256) and header banners (772x250 & 1544x500).
+* Added custom monochrome SVG menu icon in the WordPress admin sidebar.
 
 = 2.1.0 =
 * Added **Bulk Upload** page (`Downloads -> Bulk Upload`) with multi-file drag-and-drop, Media Library multi-select, automatic leading ID extraction from filenames, shared category/expiration/PIN options, and progress tracking.

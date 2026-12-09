@@ -57,6 +57,8 @@ class MWDownloads_CPT {
 		$show_in_rest    = (bool) apply_filters( 'mwdownloads_show_in_rest', (bool) MWDownloads_Settings::get( 'show_in_rest' ) );
 		$exclude_search  = (bool) apply_filters( 'mwdownloads_exclude_from_search', (bool) MWDownloads_Settings::get( 'exclude_from_search' ) );
 
+		$menu_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="black" fill-rule="evenodd" d="M5 2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6.828a2 2 0 0 0-.586-1.414l-2.828-2.828A2 2 0 0 0 12.172 2H5Zm5 4.25a.75.75 0 0 1 .75.75v3.69l1.22-1.22a.75.75 0 1 1 1.06 1.06l-2.5 2.5a.75.75 0 0 1-1.06 0l-2.5-2.5a.75.75 0 1 1 1.06-1.06l1.22 1.22V7a.75.75 0 0 1 .75-.75ZM6.5 14.25a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Z" clip-rule="evenodd"/></svg>';
+
 		$args = array(
 			'label'               => __( 'Downloads', 'mwdownloads' ),
 			'labels'              => $labels,
@@ -78,7 +80,7 @@ class MWDownloads_CPT {
 				'with_front' => false,
 			),
 			'query_var'           => true,
-			'menu_icon'           => 'dashicons-download',
+			'menu_icon'           => 'data:image/svg+xml;base64,' . base64_encode( $menu_svg ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 			'supports'            => array( 'title' ),
 			'taxonomies'          => array( 'category' ),
 		);
