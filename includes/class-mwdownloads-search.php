@@ -19,6 +19,7 @@ class MWDownloads_Search {
 	 */
 	public function register() {
 		add_shortcode( 'search_mwdownload', array( $this, 'render_shortcode' ) );
+		add_shortcode( 'mwdownloads', array( $this, 'render_shortcode' ) );
 		add_action( 'init', array( $this, 'register_block' ) );
 
 		// Modern AJAX endpoints.
@@ -50,11 +51,36 @@ class MWDownloads_Search {
 			true
 		);
 
+		wp_localize_script(
+			'mwdownloads-block',
+			'mwdBlock',
+			array(
+				'title'               => __( 'MWDownloads Search', 'mwdownloads' ),
+				'description'         => __( 'Display a modern AJAX search box for certificates and downloadable files.', 'mwdownloads' ),
+				'settingsTitle'       => __( 'Search Settings', 'mwdownloads' ),
+				'headingLabel'        => __( 'Heading', 'mwdownloads' ),
+				'headingPlaceholder'  => __( 'Search Downloads', 'mwdownloads' ),
+				'subtitleLabel'       => __( 'Subtitle', 'mwdownloads' ),
+				'subtitlePlaceholder' => __( 'Enter a name, ID number, or keyword...', 'mwdownloads' ),
+				'placeholderLabel'    => __( 'Input Placeholder', 'mwdownloads' ),
+				'placeholderExample'  => __( 'Search by name, ID or title...', 'mwdownloads' ),
+				'buttonLabel'         => __( 'Button Label', 'mwdownloads' ),
+				'buttonPlaceholder'   => __( 'Search', 'mwdownloads' ),
+				'perPageLabel'        => __( 'Results per page', 'mwdownloads' ),
+				'showCategoriesLabel' => __( 'Show category filter', 'mwdownloads' ),
+				'showInitialLabel'    => __( 'Show files before searching', 'mwdownloads' ),
+				'showInitialHelp'     => __( 'Keep off to protect personal certificates until a visitor searches.', 'mwdownloads' ),
+				'categoryLabel'       => __( 'Limit to Category (slug or ID)', 'mwdownloads' ),
+				'fallbackText'        => __( 'MWDownloads Search Block', 'mwdownloads' ),
+			)
+		);
+
 		register_block_type(
 			'mwdownloads/search',
 			array(
-				'api_version'     => 2,
+				'api_version'     => 3,
 				'editor_script'   => 'mwdownloads-block',
+				'editor_style'    => 'mwdownloads-frontend',
 				'style'           => 'mwdownloads-frontend',
 				'render_callback' => array( $this, 'render_block' ),
 				'attributes'      => array(

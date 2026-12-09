@@ -3,7 +3,7 @@
  * Plugin Name:       MWDownloads
  * Plugin URI:        https://wordpress.org/plugins/mwdownloads/
  * Description:       Upload and manage downloadable files and certificates with a fast, modern AJAX search interface.
- * Version:           2.0.0
+ * Version:           2.0.1
  * Requires at least: 6.4
  * Tested up to:      7.2
  * Requires PHP:      7.4
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MWDOWNLOADS_VERSION', '2.0.0' );
+define( 'MWDOWNLOADS_VERSION', '2.0.1' );
 define( 'MWDOWNLOADS_FILE', __FILE__ );
 define( 'MWDOWNLOADS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MWDOWNLOADS_URL', plugin_dir_url( __FILE__ ) );

@@ -18,8 +18,22 @@ class MWDownloads_Assets {
 	 * Hook into WordPress.
 	 */
 	public function register() {
+		add_action( 'init', array( $this, 'register_shared_styles' ), 5 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_frontend_assets' ) );
+	}
+
+	/**
+	 * Register shared frontend stylesheet early on 'init' so register_block_type() can attach it
+	 * for both the block editor and frontend.
+	 */
+	public function register_shared_styles() {
+		wp_register_style(
+			'mwdownloads-frontend',
+			MWDOWNLOADS_URL . 'assets/css/mwdownloads-frontend.css',
+			array(),
+			MWDOWNLOADS_VERSION
+		);
 	}
 
 	/**
@@ -69,15 +83,12 @@ class MWDownloads_Assets {
 	}
 
 	/**
-	 * Register frontend CSS/JS and enqueue automatically on the Downloads archive.
+	 * Register frontend JS and enqueue automatically on the Downloads archive and single pages.
 	 */
 	public function register_frontend_assets() {
-		wp_register_style(
-			'mwdownloads-frontend',
-			MWDOWNLOADS_URL . 'assets/css/mwdownloads-frontend.css',
-			array(),
-			MWDOWNLOADS_VERSION
-		);
+		if ( ! wp_style_is( 'mwdownloads-frontend', 'registered' ) ) {
+			$this->register_shared_styles();
+		}
 
 		wp_register_script(
 			'mwdownloads-search',
@@ -110,7 +121,7 @@ class MWDownloads_Assets {
 			)
 		);
 
-		if ( is_post_type_archive( 'download' ) ) {
+		if ( is_post_type_archive( 'download' ) || is_singular( 'download' ) ) {
 			wp_enqueue_style( 'mwdownloads-frontend' );
 			wp_enqueue_script( 'mwdownloads-search' );
 		}

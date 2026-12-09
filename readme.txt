@@ -5,7 +5,7 @@ Tags: downloads, certificates, diplomas, ajax search, files
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -67,6 +67,13 @@ Yes. Version 2.0.0 automatically reads the legacy `mwdownloads_files` metadata c
 
 == Changelog ==
 
+= 2.0.1 =
+* Fixed Block Theme (FSE) compatibility for `/download/` archive and single download pages using `template_include` (tested with Twenty Twenty-Five and WordPress 7.2).
+* Added dedicated `single-download.php` template with clean download card and click tracking.
+* Upgraded Gutenberg block `mwdownloads/search` to `api_version 3`, ensured Block Editor stylesheet loading, and added localized Spanish editor labels.
+* Added `[mwdownloads]` shortcode alias alongside `[search_mwdownload]`.
+* Added helpful focus/prompt feedback when submitting an empty search query.
+
 = 2.0.0 =
 * Major modernization for WordPress 7.2 and PHP 7.4–8.x.
 * Completely redesigned frontend search UI and WordPress-native admin metabox UI without Bootstrap or jQuery dependencies.
@@ -80,6 +87,9 @@ Yes. Version 2.0.0 automatically reads the legacy `mwdownloads_files` metadata c
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.0.1 =
+Fixes `/download/` archive and single view rendering on WordPress Block Themes (FSE), adds Gutenberg block editor styles/translations, and improves search UX.
 
 = 2.0.0 =
 Major update with full WordPress 7.2 compatibility, modern UI, security fixes, Gutenberg block support, and all frontend/admin assets included. Existing 1.0.0 downloads remain compatible.

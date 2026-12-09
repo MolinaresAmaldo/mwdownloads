@@ -75,5 +75,7 @@ return array(
 		'Keep off to protect personal certificates until a visitor searches.'       => 'Mantenlo desactivado para proteger certificados personales hasta que el visitante realice una búsqueda.',
 		'Limit to Category (slug or ID)'                                           => 'Limitar a categoría (slug o ID)',
 		'MWDownloads Search Block'                                                 => 'Bloque de búsqueda MWDownloads',
+		'Back to all downloads'                                                    => 'Volver a todas las descargas',
+		'No file is currently attached to this download.'                            => 'Actualmente no hay ningún archivo adjunto a esta descarga.',
 	),
 );

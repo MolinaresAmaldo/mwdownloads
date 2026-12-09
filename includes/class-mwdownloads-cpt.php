@@ -19,7 +19,7 @@ class MWDownloads_CPT {
 	 */
 	public function register() {
 		add_action( 'init', array( $this, 'register_post_type' ) );
-		add_filter( 'archive_template', array( $this, 'archive_template' ) );
+		add_filter( 'template_include', array( $this, 'template_include' ), 99 );
 		add_filter( 'manage_download_posts_columns', array( $this, 'columns' ) );
 		add_action( 'manage_download_posts_custom_column', array( $this, 'column_content' ), 10, 2 );
 		add_filter( 'manage_edit-download_sortable_columns', array( $this, 'sortable_columns' ) );
@@ -86,24 +86,35 @@ class MWDownloads_CPT {
 	}
 
 	/**
-	 * Load the plugin archive template for the 'download' post type archive.
+	 * Load the plugin archive and single templates for the 'download' post type,
+	 * ensuring compatibility with both Block Themes (FSE) and Classic Themes.
 	 *
 	 * @param string $template Resolved template path.
 	 * @return string
 	 */
-	public function archive_template( $template ) {
-		if ( ! is_post_type_archive( 'download' ) ) {
-			return $template;
+	public function template_include( $template ) {
+		if ( is_post_type_archive( 'download' ) ) {
+			$theme_template = locate_template( array( 'archive-download.php' ) );
+			if ( $theme_template ) {
+				return $theme_template;
+			}
+
+			$plugin_template = MWDOWNLOADS_DIR . 'template/archive-download.php';
+			if ( file_exists( $plugin_template ) ) {
+				return $plugin_template;
+			}
 		}
 
-		$theme_template = locate_template( array( 'archive-download.php' ) );
-		if ( $theme_template ) {
-			return $theme_template;
-		}
+		if ( is_singular( 'download' ) ) {
+			$theme_template = locate_template( array( 'single-download.php' ) );
+			if ( $theme_template ) {
+				return $theme_template;
+			}
 
-		$plugin_template = MWDOWNLOADS_DIR . 'template/archive-download.php';
-		if ( file_exists( $plugin_template ) ) {
-			return $plugin_template;
+			$plugin_template = MWDOWNLOADS_DIR . 'template/single-download.php';
+			if ( file_exists( $plugin_template ) ) {
+				return $plugin_template;
+			}
 		}
 
 		return $template;

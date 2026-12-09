@@ -1,0 +1,124 @@
+<?php
+/**
+ * Single template for the 'download' custom post type.
+ * Supports both Classic Themes and WordPress Block Themes (FSE).
+ *
+ * @package MWDownloads
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$mwd_is_block_theme = function_exists( 'wp_is_block_theme' ) && wp_is_block_theme();
+
+if ( $mwd_is_block_theme ) :
+	$mwd_header = do_blocks( '<!-- wp:template-part {"slug":"header","tagName":"header"} /-->' );
+	$mwd_footer = do_blocks( '<!-- wp:template-part {"slug":"footer","tagName":"footer"} /-->' );
+	?>
+<!doctype html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta charset="<?php bloginfo( 'charset' ); ?>" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<?php wp_head(); ?>
+</head>
+<body <?php body_class(); ?>>
+<?php wp_body_open(); ?>
+<div class="wp-site-blocks">
+	<?php echo $mwd_header; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<?php else : ?>
+	<?php get_header(); ?>
+<?php endif; ?>
+
+<main id="primary" class="site-main mwd-archive-shell">
+	<?php
+	while ( have_posts() ) :
+		the_post();
+		$mwd_post_id     = get_the_ID();
+		$mwd_file        = MWDownloads_Metabox::get_file_data( $mwd_post_id );
+		$mwd_archive_url = get_post_type_archive_link( 'download' );
+		$mwd_terms       = get_the_terms( $mwd_post_id, 'category' );
+		$mwd_ext         = ! empty( $mwd_file['extension'] ) ? strtoupper( (string) $mwd_file['extension'] ) : 'FILE';
+		$mwd_ext_slug    = strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $mwd_ext ) );
+		?>
+		<article id="post-<?php echo esc_attr( (string) $mwd_post_id ); ?>" class="mwd-single-wrap">
+			<?php if ( $mwd_archive_url ) : ?>
+				<a class="mwd-back-link" href="<?php echo esc_url( $mwd_archive_url ); ?>">
+					&larr; <?php esc_html_e( 'Back to all downloads', 'mwdownloads' ); ?>
+				</a>
+			<?php endif; ?>
+
+			<header class="mwd-single-header">
+				<h1 class="mwd-single-title"><?php the_title(); ?></h1>
+				<div class="mwd-single-meta">
+					<span><?php echo esc_html( get_the_date( '', $mwd_post_id ) ); ?></span>
+					<?php if ( ! is_wp_error( $mwd_terms ) && ! empty( $mwd_terms ) ) : ?>
+						<?php foreach ( $mwd_terms as $mwd_term ) : ?>
+							<span class="mwd-meta-pill mwd-meta-cat"><?php echo esc_html( $mwd_term->name ); ?></span>
+						<?php endforeach; ?>
+					<?php endif; ?>
+				</div>
+			</header>
+
+			<?php if ( ! empty( $mwd_file ) && ! empty( $mwd_file['url'] ) ) : ?>
+				<div class="mwd-card">
+					<div class="mwd-card-left">
+						<div class="mwd-file-badge<?php echo $mwd_ext_slug ? ' mwd-ext-' . esc_attr( $mwd_ext_slug ) : ''; ?>">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+								<polyline points="14 2 14 8 20 8"></polyline>
+							</svg>
+							<span class="mwd-file-badge-ext"><?php echo esc_html( substr( $mwd_ext, 0, 5 ) ); ?></span>
+						</div>
+
+						<div class="mwd-card-body">
+							<h2 class="mwd-card-title"><?php echo esc_html( ! empty( $mwd_file['title'] ) ? $mwd_file['title'] : $mwd_file['filename'] ); ?></h2>
+							<div class="mwd-card-meta">
+								<?php if ( ! empty( $mwd_file['filename'] ) ) : ?>
+									<span class="mwd-meta-filename" title="<?php echo esc_attr( $mwd_file['filename'] ); ?>">
+										<?php echo esc_html( $mwd_file['filename'] ); ?>
+									</span>
+								<?php endif; ?>
+								<?php if ( ! empty( $mwd_file['size'] ) ) : ?>
+									<span class="mwd-meta-pill"><?php echo esc_html( $mwd_file['size'] ); ?></span>
+								<?php endif; ?>
+							</div>
+						</div>
+					</div>
+
+					<div class="mwd-card-actions">
+						<a
+							href="<?php echo esc_url( $mwd_file['url'] ); ?>"
+							class="mwd-download-btn"
+							download
+							rel="noopener noreferrer"
+							data-mwd-track-id="<?php echo esc_attr( (string) $mwd_post_id ); ?>"
+						>
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+								<polyline points="7 10 12 15 17 10"></polyline>
+								<line x1="12" y1="15" x2="12" y2="3"></line>
+							</svg>
+							<span><?php esc_html_e( 'Download', 'mwdownloads' ); ?></span>
+						</a>
+					</div>
+				</div>
+			<?php else : ?>
+				<div class="mwd-empty">
+					<p class="mwd-empty-title"><?php esc_html_e( 'No file is currently attached to this download.', 'mwdownloads' ); ?></p>
+				</div>
+			<?php endif; ?>
+		</article>
+	<?php endwhile; ?>
+</main>
+
+<?php if ( $mwd_is_block_theme ) : ?>
+	<?php echo $mwd_footer; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+</div>
+<?php wp_footer(); ?>
+</body>
+</html>
+<?php else : ?>
+	<?php get_footer(); ?>
+<?php endif; ?>

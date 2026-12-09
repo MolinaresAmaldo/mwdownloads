@@ -212,3 +212,9 @@ msgstr "Limitar a categoría (slug o ID)"
 
 msgid "MWDownloads Search Block"
 msgstr "Bloque de búsqueda MWDownloads"
+
+msgid "Back to all downloads"
+msgstr "Volver a todas las descargas"
+
+msgid "No file is currently attached to this download."
+msgstr "Actualmente no hay ningún archivo adjunto a esta descarga."

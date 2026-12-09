@@ -15,11 +15,11 @@
 	var RangeControl = wp.components.RangeControl;
 	var ToggleControl = wp.components.ToggleControl;
 	var ServerSideRender = wp.serverSideRender;
-	var __ = wp.i18n.__;
+	var labels = window.mwdBlock || {};
 
 	registerBlockType('mwdownloads/search', {
-		title: __('MWDownloads Search', 'mwdownloads'),
-		description: __('Display a modern AJAX search box for certificates and downloadable files.', 'mwdownloads'),
+		title: labels.title || 'MWDownloads Search',
+		description: labels.description || 'Display a modern AJAX search box for certificates and downloadable files.',
 		icon: 'download',
 		category: 'widgets',
 		keywords: ['download', 'certificate', 'search', 'mwdownloads'],
@@ -40,41 +40,41 @@
 					null,
 					el(
 						PanelBody,
-						{ title: __('Search Settings', 'mwdownloads'), initialOpen: true },
+						{ title: labels.settingsTitle || 'Search Settings', initialOpen: true },
 						el(TextControl, {
-							label: __('Heading', 'mwdownloads'),
+							label: labels.headingLabel || 'Heading',
 							value: attrs.title || '',
-							placeholder: __('Search Downloads', 'mwdownloads'),
+							placeholder: labels.headingPlaceholder || 'Search Downloads',
 							onChange: function (val) {
 								setAttributes({ title: val });
 							}
 						}),
 						el(TextControl, {
-							label: __('Subtitle', 'mwdownloads'),
+							label: labels.subtitleLabel || 'Subtitle',
 							value: attrs.subtitle || '',
-							placeholder: __('Enter a name, ID number, or keyword...', 'mwdownloads'),
+							placeholder: labels.subtitlePlaceholder || 'Enter a name, ID number, or keyword...',
 							onChange: function (val) {
 								setAttributes({ subtitle: val });
 							}
 						}),
 						el(TextControl, {
-							label: __('Input Placeholder', 'mwdownloads'),
+							label: labels.placeholderLabel || 'Input Placeholder',
 							value: attrs.placeholder || '',
-							placeholder: __('Search by name, ID or title...', 'mwdownloads'),
+							placeholder: labels.placeholderExample || 'Search by name, ID or title...',
 							onChange: function (val) {
 								setAttributes({ placeholder: val });
 							}
 						}),
 						el(TextControl, {
-							label: __('Button Label', 'mwdownloads'),
+							label: labels.buttonLabel || 'Button Label',
 							value: attrs.buttonText || '',
-							placeholder: __('Search', 'mwdownloads'),
+							placeholder: labels.buttonPlaceholder || 'Search',
 							onChange: function (val) {
 								setAttributes({ buttonText: val });
 							}
 						}),
 						el(RangeControl, {
-							label: __('Results per page', 'mwdownloads'),
+							label: labels.perPageLabel || 'Results per page',
 							value: attrs.perPage || 10,
 							min: 1,
 							max: 50,
@@ -83,22 +83,22 @@
 							}
 						}),
 						el(ToggleControl, {
-							label: __('Show category filter', 'mwdownloads'),
+							label: labels.showCategoriesLabel || 'Show category filter',
 							checked: attrs.showCategories !== false,
 							onChange: function (val) {
 								setAttributes({ showCategories: val });
 							}
 						}),
 						el(ToggleControl, {
-							label: __('Show files before searching', 'mwdownloads'),
-							help: __('Keep off to protect personal certificates until a visitor searches.', 'mwdownloads'),
+							label: labels.showInitialLabel || 'Show files before searching',
+							help: labels.showInitialHelp || 'Keep off to protect personal certificates until a visitor searches.',
 							checked: Boolean(attrs.showInitial),
 							onChange: function (val) {
 								setAttributes({ showInitial: val });
 							}
 						}),
 						el(TextControl, {
-							label: __('Limit to Category (slug or ID)', 'mwdownloads'),
+							label: labels.categoryLabel || 'Limit to Category (slug or ID)',
 							value: attrs.category || '',
 							onChange: function (val) {
 								setAttributes({ category: val });
@@ -114,7 +114,7 @@
 							block: 'mwdownloads/search',
 							attributes: attrs
 						})
-						: el('p', null, __('MWDownloads Search Block', 'mwdownloads'))
+						: el('p', null, labels.fallbackText || 'MWDownloads Search Block')
 				)
 			);
 		},

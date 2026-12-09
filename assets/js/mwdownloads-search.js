@@ -388,6 +388,11 @@
 		form.addEventListener('submit', function (event) {
 			event.preventDefault();
 			clearTimeout(debounceTimer);
+			if (!input.value.trim() && !showInitial && getCategoryValue() === 0) {
+				input.focus();
+				statusEl.textContent = strings.initialPrompt || 'Enter a name, ID number, or keyword above to find your document.';
+				return;
+			}
 			runSearch(1, false);
 		});
 
@@ -429,5 +434,13 @@
 	document.addEventListener('DOMContentLoaded', function () {
 		var widgets = document.querySelectorAll('.mwd-search-widget');
 		widgets.forEach(initWidget);
+
+		var trackLinks = document.querySelectorAll('[data-mwd-track-id]');
+		trackLinks.forEach(function (link) {
+			link.addEventListener('click', function () {
+				var postId = parseInt(link.getAttribute('data-mwd-track-id') || '0', 10);
+				trackDownload(postId);
+			});
+		});
 	});
 })();

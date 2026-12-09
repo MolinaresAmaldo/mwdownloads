@@ -209,3 +209,9 @@ msgstr ""
 
 msgid "MWDownloads Search Block"
 msgstr ""
+
+msgid "Back to all downloads"
+msgstr ""
+
+msgid "No file is currently attached to this download."
+msgstr ""
