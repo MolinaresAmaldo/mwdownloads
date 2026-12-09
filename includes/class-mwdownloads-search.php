@@ -185,15 +185,18 @@ class MWDownloads_Search {
 
 		$categories = array();
 		if ( $show_categories && 0 === $fixed_cat_id ) {
-			$terms = get_terms(
-				array(
-					'taxonomy'   => 'category',
-					'hide_empty' => true,
-					'object_ids' => $this->get_published_download_ids(),
-				)
-			);
-			if ( ! is_wp_error( $terms ) && ! empty( $terms ) ) {
-				$categories = $terms;
+			$download_ids = $this->get_published_download_ids();
+			if ( ! empty( $download_ids ) ) {
+				$terms = get_terms(
+					array(
+						'taxonomy'   => 'category',
+						'hide_empty' => true,
+						'object_ids' => $download_ids,
+					)
+				);
+				if ( ! is_wp_error( $terms ) && ! empty( $terms ) ) {
+					$categories = $terms;
+				}
 			}
 		}
 
