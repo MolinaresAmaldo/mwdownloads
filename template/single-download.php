@@ -41,6 +41,11 @@ if ( $mwd_is_block_theme ) :
 		$mwd_terms       = get_the_terms( $mwd_post_id, 'category' );
 		$mwd_ext         = ! empty( $mwd_file['extension'] ) ? strtoupper( (string) $mwd_file['extension'] ) : 'FILE';
 		$mwd_ext_slug    = strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $mwd_ext ) );
+		$mwd_doc_id      = MWDownloads_Metabox::get_doc_id( $mwd_post_id );
+		$mwd_verify_code = MWDownloads_Metabox::get_verify_code( $mwd_post_id );
+		$mwd_is_locked   = MWDownloads_Metabox::is_locked( $mwd_post_id );
+		$mwd_is_expired  = MWDownloads_Metabox::is_expired( $mwd_post_id );
+		$mwd_can_preview = ! $mwd_is_locked && ! $mwd_is_expired && (bool) MWDownloads_Settings::get( 'enable_preview' ) && in_array( $mwd_ext_slug, array( 'pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif' ), true );
 		?>
 		<article id="post-<?php echo esc_attr( (string) $mwd_post_id ); ?>" class="mwd-single-wrap">
 			<?php if ( $mwd_archive_url ) : ?>
@@ -53,6 +58,15 @@ if ( $mwd_is_block_theme ) :
 				<h1 class="mwd-single-title"><?php the_title(); ?></h1>
 				<div class="mwd-single-meta">
 					<span><?php echo esc_html( get_the_date( '', $mwd_post_id ) ); ?></span>
+					<?php if ( '' !== $mwd_doc_id ) : ?>
+						<span class="mwd-meta-pill"><?php echo esc_html__( 'ID', 'mwdownloads' ) . ': ' . esc_html( $mwd_doc_id ); ?></span>
+					<?php endif; ?>
+					<?php if ( '' !== $mwd_verify_code ) : ?>
+						<span class="mwd-meta-pill"><?php echo esc_html__( 'Code', 'mwdownloads' ) . ': ' . esc_html( $mwd_verify_code ); ?></span>
+					<?php endif; ?>
+					<?php if ( $mwd_is_expired ) : ?>
+						<span class="mwd-meta-pill mwd-meta-expired"><?php esc_html_e( 'Expired', 'mwdownloads' ); ?></span>
+					<?php endif; ?>
 					<?php if ( ! is_wp_error( $mwd_terms ) && ! empty( $mwd_terms ) ) : ?>
 						<?php foreach ( $mwd_terms as $mwd_term ) : ?>
 							<span class="mwd-meta-pill mwd-meta-cat"><?php echo esc_html( $mwd_term->name ); ?></span>
@@ -61,7 +75,11 @@ if ( $mwd_is_block_theme ) :
 				</div>
 			</header>
 
-			<?php if ( ! empty( $mwd_file ) && ! empty( $mwd_file['url'] ) ) : ?>
+			<?php if ( $mwd_is_expired && MWDownloads_Settings::get( 'hide_expired' ) ) : ?>
+				<div class="mwd-empty">
+					<p class="mwd-empty-title"><?php esc_html_e( 'This download has expired and is no longer available.', 'mwdownloads' ); ?></p>
+				</div>
+			<?php elseif ( ! empty( $mwd_file ) && ! empty( $mwd_file['url'] ) ) : ?>
 				<div class="mwd-card">
 					<div class="mwd-card-left">
 						<div class="mwd-file-badge<?php echo $mwd_ext_slug ? ' mwd-ext-' . esc_attr( $mwd_ext_slug ) : ''; ?>">
@@ -88,20 +106,42 @@ if ( $mwd_is_block_theme ) :
 					</div>
 
 					<div class="mwd-card-actions">
-						<a
-							href="<?php echo esc_url( $mwd_file['url'] ); ?>"
-							class="mwd-download-btn"
-							download
-							rel="noopener noreferrer"
-							data-mwd-track-id="<?php echo esc_attr( (string) $mwd_post_id ); ?>"
-						>
-							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-								<polyline points="7 10 12 15 17 10"></polyline>
-								<line x1="12" y1="15" x2="12" y2="3"></line>
-							</svg>
-							<span><?php esc_html_e( 'Download', 'mwdownloads' ); ?></span>
-						</a>
+						<?php if ( $mwd_is_locked ) : ?>
+							<button
+								type="button"
+								class="mwd-download-btn mwd-lock-btn"
+								data-mwd-unlock-id="<?php echo esc_attr( (string) $mwd_post_id ); ?>"
+								data-mwd-unlock-title="<?php echo esc_attr( get_the_title( $mwd_post_id ) ); ?>"
+							>
+								<span><?php esc_html_e( 'Unlock & Download', 'mwdownloads' ); ?></span>
+							</button>
+						<?php else : ?>
+							<?php if ( $mwd_can_preview ) : ?>
+								<button
+									type="button"
+									class="mwd-preview-btn"
+									data-mwd-preview-url="<?php echo esc_url( $mwd_file['url'] ); ?>"
+									data-mwd-preview-ext="<?php echo esc_attr( $mwd_ext ); ?>"
+									data-mwd-preview-title="<?php echo esc_attr( get_the_title( $mwd_post_id ) ); ?>"
+								>
+									<?php esc_html_e( 'Preview', 'mwdownloads' ); ?>
+								</button>
+							<?php endif; ?>
+							<a
+								href="<?php echo esc_url( $mwd_file['url'] ); ?>"
+								class="mwd-download-btn"
+								download
+								rel="noopener noreferrer"
+								data-mwd-track-id="<?php echo esc_attr( (string) $mwd_post_id ); ?>"
+							>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+									<polyline points="7 10 12 15 17 10"></polyline>
+									<line x1="12" y1="15" x2="12" y2="3"></line>
+								</svg>
+								<span><?php esc_html_e( 'Download', 'mwdownloads' ); ?></span>
+							</a>
+						<?php endif; ?>
 					</div>
 				</div>
 			<?php else : ?>

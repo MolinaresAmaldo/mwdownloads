@@ -1,6 +1,6 @@
 <?php
 /**
- * File attachment metabox and normalized file metadata helper.
+ * File attachment metabox, certificate fields, passcode lock, expiration, and verification helpers.
  *
  * @package MWDownloads
  */
@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Handles the file attachment metabox for 'download' posts.
+ * Handles the file attachment & security/verification metabox for 'download' posts.
  */
 class MWDownloads_Metabox {
 
@@ -28,11 +28,154 @@ class MWDownloads_Metabox {
 	public function add_metabox() {
 		add_meta_box(
 			'mwdownloads_file_metabox',
-			__( 'Attached File', 'mwdownloads' ),
+			__( 'Attached File & Certificate Settings', 'mwdownloads' ),
 			array( $this, 'render_metabox' ),
 			'download',
 			'normal',
 			'high'
+		);
+	}
+
+	/**
+	 * Generate a unique verification code in format MWD-YYYY-XXXXXX.
+	 *
+	 * @return string
+	 */
+	public static function generate_verify_code() {
+		$token = strtoupper( wp_generate_password( 6, false, false ) );
+		return sprintf( 'MWD-%s-%s', gmdate( 'Y' ), $token );
+	}
+
+	/**
+	 * Get the document / ID number associated with a download post.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return string
+	 */
+	public static function get_doc_id( $post_id ) {
+		return (string) get_post_meta( absint( $post_id ), '_mwdownloads_doc_id', true );
+	}
+
+	/**
+	 * Get the verification code associated with a download post.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return string
+	 */
+	public static function get_verify_code( $post_id ) {
+		return (string) get_post_meta( absint( $post_id ), '_mwdownloads_verify_code', true );
+	}
+
+	/**
+	 * Build the direct verification URL for a download post.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return string
+	 */
+	public static function get_verify_url( $post_id ) {
+		$code = self::get_verify_code( $post_id );
+		if ( '' === $code ) {
+			return '';
+		}
+		$base = get_post_type_archive_link( 'download' );
+		if ( ! $base ) {
+			$base = home_url( '/' );
+		}
+		return add_query_arg( 'mwd_verify', rawurlencode( $code ), $base );
+	}
+
+	/**
+	 * Get the optional expiration date (YYYY-MM-DD).
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return string
+	 */
+	public static function get_expires_at( $post_id ) {
+		return (string) get_post_meta( absint( $post_id ), '_mwdownloads_expires_at', true );
+	}
+
+	/**
+	 * Determine whether a download post is expired.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return bool
+	 */
+	public static function is_expired( $post_id ) {
+		$expires = self::get_expires_at( $post_id );
+		if ( '' === $expires ) {
+			return false;
+		}
+		return $expires < current_time( 'Y-m-d' );
+	}
+
+	/**
+	 * Determine whether a download post is protected by a passcode/PIN.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return bool
+	 */
+	public static function is_locked( $post_id ) {
+		return '' !== (string) get_post_meta( absint( $post_id ), '_mwdownloads_passcode_hash', true );
+	}
+
+	/**
+	 * Verify a user-submitted passcode against the stored hash.
+	 *
+	 * @param int    $post_id Download post ID.
+	 * @param string $plain   Submitted plain passcode.
+	 * @return bool
+	 */
+	public static function verify_passcode( $post_id, $plain ) {
+		$hash = (string) get_post_meta( absint( $post_id ), '_mwdownloads_passcode_hash', true );
+		if ( '' === $hash || '' === $plain ) {
+			return false;
+		}
+		return wp_check_password( (string) $plain, $hash );
+	}
+
+	/**
+	 * Build normalized file metadata array from an attachment ID.
+	 *
+	 * @param int $attachment_id Attachment post ID.
+	 * @return array
+	 */
+	public static function get_file_data_from_attachment( $attachment_id ) {
+		$attachment_id = absint( $attachment_id );
+		if ( $attachment_id <= 0 ) {
+			return array();
+		}
+
+		$url = wp_get_attachment_url( $attachment_id );
+		if ( ! $url ) {
+			return array();
+		}
+
+		$file_path = get_attached_file( $attachment_id );
+		$filename  = $file_path ? wp_basename( $file_path ) : wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$extension = strtoupper( (string) pathinfo( $filename, PATHINFO_EXTENSION ) );
+		$size      = '';
+
+		if ( $file_path && file_exists( $file_path ) ) {
+			$bytes = filesize( $file_path );
+			if ( false !== $bytes ) {
+				$size = (string) size_format( $bytes, 1 );
+			}
+		}
+
+		$title = get_the_title( $attachment_id );
+		if ( '' === $title ) {
+			$title = $filename;
+		}
+
+		return array(
+			'attachment_id' => $attachment_id,
+			'title'         => html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ),
+			'filename'      => $filename,
+			'extension'     => $extension,
+			'size'          => $size,
+			'url'           => $url,
+			'mime'          => (string) get_post_mime_type( $attachment_id ),
+			'is_legacy'     => false,
 		);
 	}
 
@@ -48,35 +191,9 @@ class MWDownloads_Metabox {
 		$attachment_id = absint( get_post_meta( $post_id, '_mwdownloads_attachment_id', true ) );
 
 		if ( $attachment_id > 0 ) {
-			$url = wp_get_attachment_url( $attachment_id );
-			if ( $url ) {
-				$file_path = get_attached_file( $attachment_id );
-				$filename  = $file_path ? wp_basename( $file_path ) : wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) );
-				$extension = strtoupper( (string) pathinfo( $filename, PATHINFO_EXTENSION ) );
-				$size      = '';
-
-				if ( $file_path && file_exists( $file_path ) ) {
-					$bytes = filesize( $file_path );
-					if ( false !== $bytes ) {
-						$size = (string) size_format( $bytes, 1 );
-					}
-				}
-
-				$title = get_the_title( $attachment_id );
-				if ( '' === $title ) {
-					$title = $filename;
-				}
-
-				return array(
-					'attachment_id' => $attachment_id,
-					'title'         => html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ),
-					'filename'      => $filename,
-					'extension'     => $extension,
-					'size'          => $size,
-					'url'           => $url,
-					'mime'          => (string) get_post_mime_type( $attachment_id ),
-					'is_legacy'     => false,
-				);
+			$att_data = self::get_file_data_from_attachment( $attachment_id );
+			if ( ! empty( $att_data ) ) {
+				return $att_data;
 			}
 		}
 
@@ -115,16 +232,23 @@ class MWDownloads_Metabox {
 	public function render_metabox( $post ) {
 		wp_nonce_field( 'mwdownloads_save_file', 'mwdownloads_file_nonce' );
 
-		$file          = self::get_file_data( (int) $post->ID );
+		$post_id       = (int) $post->ID;
+		$file          = self::get_file_data( $post_id );
 		$has_file      = ! empty( $file ) && ! empty( $file['url'] );
 		$attachment_id = $has_file ? (int) $file['attachment_id'] : 0;
-		$count         = (int) get_post_meta( (int) $post->ID, '_mwdownloads_count', true );
+		$count         = (int) get_post_meta( $post_id, '_mwdownloads_count', true );
 
 		$ext      = $has_file && ! empty( $file['extension'] ) ? $file['extension'] : 'FILE';
 		$title    = $has_file ? $file['title'] : '';
 		$filename = $has_file ? $file['filename'] : '';
 		$size     = $has_file ? $file['size'] : '';
 		$url      = $has_file ? $file['url'] : '';
+
+		$doc_id      = self::get_doc_id( $post_id );
+		$verify_code = self::get_verify_code( $post_id );
+		$verify_url  = self::get_verify_url( $post_id );
+		$expires_at  = self::get_expires_at( $post_id );
+		$is_locked   = self::is_locked( $post_id );
 		?>
 		<div class="mwd-admin-metabox" id="mwd-admin-metabox">
 			<input type="hidden" id="mwdownloads_attachment_id" name="mwdownloads_attachment_id" value="<?php echo esc_attr( (string) $attachment_id ); ?>" />
@@ -177,6 +301,80 @@ class MWDownloads_Metabox {
 				</button>
 			</div>
 
+			<div class="mwd-admin-fields-grid">
+				<div class="mwd-admin-field">
+					<label for="mwdownloads_doc_id"><?php esc_html_e( 'ID / Document Number', 'mwdownloads' ); ?></label>
+					<input
+						type="text"
+						id="mwdownloads_doc_id"
+						name="mwdownloads_doc_id"
+						value="<?php echo esc_attr( $doc_id ); ?>"
+						placeholder="<?php echo esc_attr__( 'e.g. 10456789', 'mwdownloads' ); ?>"
+						class="regular-text"
+					/>
+					<span class="description"><?php esc_html_e( 'Optional recipient ID or reference number for fast lookup.', 'mwdownloads' ); ?></span>
+				</div>
+
+				<div class="mwd-admin-field">
+					<label for="mwdownloads_expires_at"><?php esc_html_e( 'Expiration Date (Optional)', 'mwdownloads' ); ?></label>
+					<input
+						type="date"
+						id="mwdownloads_expires_at"
+						name="mwdownloads_expires_at"
+						value="<?php echo esc_attr( $expires_at ); ?>"
+					/>
+					<span class="description"><?php esc_html_e( 'Leave blank for no expiration.', 'mwdownloads' ); ?></span>
+				</div>
+
+				<div class="mwd-admin-field">
+					<label for="mwdownloads_passcode">
+						<?php esc_html_e( 'Access PIN / Password (Optional)', 'mwdownloads' ); ?>
+						<?php if ( $is_locked ) : ?>
+							<span class="mwd-badge-locked"><?php esc_html_e( 'Protected', 'mwdownloads' ); ?></span>
+						<?php endif; ?>
+					</label>
+					<input
+						type="password"
+						id="mwdownloads_passcode"
+						name="mwdownloads_passcode"
+						value=""
+						autocomplete="new-password"
+						placeholder="<?php echo esc_attr( $is_locked ? __( 'Leave blank to keep current PIN', 'mwdownloads' ) : __( 'Set a PIN to protect download', 'mwdownloads' ) ); ?>"
+					/>
+					<?php if ( $is_locked ) : ?>
+						<label class="mwd-inline-check">
+							<input type="checkbox" name="mwdownloads_clear_passcode" value="1" />
+							<?php esc_html_e( 'Remove password protection', 'mwdownloads' ); ?>
+						</label>
+					<?php endif; ?>
+				</div>
+
+				<div class="mwd-admin-field">
+					<label><?php esc_html_e( 'Verification Code', 'mwdownloads' ); ?></label>
+					<?php if ( '' !== $verify_code ) : ?>
+						<div class="mwd-verify-pill-row">
+							<code><?php echo esc_html( $verify_code ); ?></code>
+							<?php if ( $verify_url ) : ?>
+								<button
+									type="button"
+									class="button button-small mwd-copy-btn"
+									data-copy="<?php echo esc_attr( $verify_url ); ?>"
+									data-copied="<?php echo esc_attr__( 'Copied!', 'mwdownloads' ); ?>"
+								>
+									<?php esc_html_e( 'Copy verify link', 'mwdownloads' ); ?>
+								</button>
+							<?php endif; ?>
+						</div>
+						<label class="mwd-inline-check">
+							<input type="checkbox" name="mwdownloads_regenerate_code" value="1" />
+							<?php esc_html_e( 'Regenerate verification code on save', 'mwdownloads' ); ?>
+						</label>
+					<?php else : ?>
+						<span class="description"><?php esc_html_e( 'A unique code (MWD-YYYY-XXXXXX) will be generated automatically on save.', 'mwdownloads' ); ?></span>
+					<?php endif; ?>
+				</div>
+			</div>
+
 			<div class="mwd-admin-footer">
 				<span class="mwd-admin-stat">
 					<?php
@@ -200,7 +398,7 @@ class MWDownloads_Metabox {
 	}
 
 	/**
-	 * Save the attached file metadata securely.
+	 * Save the attached file and certificate metadata securely.
 	 *
 	 * @param int $post_id Post ID being saved.
 	 */
@@ -237,13 +435,47 @@ class MWDownloads_Metabox {
 		if ( $attachment_id > 0 && 'attachment' === get_post_type( $attachment_id ) ) {
 			update_post_meta( $post_id, '_mwdownloads_attachment_id', $attachment_id );
 			delete_post_meta( $post_id, 'mwdownloads_files' );
-			return;
+		} else {
+			delete_post_meta( $post_id, '_mwdownloads_attachment_id' );
+			if ( '1' === $remove_legacy ) {
+				delete_post_meta( $post_id, 'mwdownloads_files' );
+			}
 		}
 
-		delete_post_meta( $post_id, '_mwdownloads_attachment_id' );
+		// Save Document / ID number.
+		if ( isset( $_POST['mwdownloads_doc_id'] ) ) {
+			$doc_id = sanitize_text_field( wp_unslash( $_POST['mwdownloads_doc_id'] ) );
+			if ( '' !== $doc_id ) {
+				update_post_meta( $post_id, '_mwdownloads_doc_id', $doc_id );
+			} else {
+				delete_post_meta( $post_id, '_mwdownloads_doc_id' );
+			}
+		}
 
-		if ( '1' === $remove_legacy ) {
-			delete_post_meta( $post_id, 'mwdownloads_files' );
+		// Save Expiration date (YYYY-MM-DD).
+		if ( isset( $_POST['mwdownloads_expires_at'] ) ) {
+			$expires = sanitize_text_field( wp_unslash( $_POST['mwdownloads_expires_at'] ) );
+			if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $expires ) ) {
+				update_post_meta( $post_id, '_mwdownloads_expires_at', $expires );
+			} else {
+				delete_post_meta( $post_id, '_mwdownloads_expires_at' );
+			}
+		}
+
+		// Save or clear Passcode / PIN hash.
+		if ( ! empty( $_POST['mwdownloads_clear_passcode'] ) ) {
+			delete_post_meta( $post_id, '_mwdownloads_passcode_hash' );
+		} elseif ( isset( $_POST['mwdownloads_passcode'] ) ) {
+			$passcode = trim( (string) wp_unslash( $_POST['mwdownloads_passcode'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			if ( '' !== $passcode ) {
+				update_post_meta( $post_id, '_mwdownloads_passcode_hash', wp_hash_password( $passcode ) );
+			}
+		}
+
+		// Auto-generate or regenerate verification code.
+		$existing_code = self::get_verify_code( $post_id );
+		if ( '' === $existing_code || ! empty( $_POST['mwdownloads_regenerate_code'] ) ) {
+			update_post_meta( $post_id, '_mwdownloads_verify_code', self::generate_verify_code() );
 		}
 	}
 }

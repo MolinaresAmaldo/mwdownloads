@@ -1,6 +1,6 @@
 <?php
 /**
- * Shortcode, Gutenberg block, and AJAX search/tracking endpoints.
+ * Shortcodes, Gutenberg blocks, and AJAX search/unlock/verify/tracking endpoints.
  *
  * @package MWDownloads
  */
@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Provides the search UI, Gutenberg block, and AJAX endpoints.
+ * Provides the search UI, certificate verification UI, Gutenberg blocks, and AJAX endpoints.
  */
 class MWDownloads_Search {
 
@@ -20,6 +20,7 @@ class MWDownloads_Search {
 	public function register() {
 		add_shortcode( 'search_mwdownload', array( $this, 'render_shortcode' ) );
 		add_shortcode( 'mwdownloads', array( $this, 'render_shortcode' ) );
+		add_shortcode( 'mwdownloads_verify', array( $this, 'render_verify_shortcode' ) );
 		add_action( 'init', array( $this, 'register_block' ) );
 
 		// Modern AJAX endpoints.
@@ -30,13 +31,21 @@ class MWDownloads_Search {
 		add_action( 'wp_ajax_search_mwdownload', array( $this, 'ajax_search' ) );
 		add_action( 'wp_ajax_nopriv_search_mwdownload', array( $this, 'ajax_search' ) );
 
+		// Unlock passcode-protected downloads.
+		add_action( 'wp_ajax_mwdownloads_unlock_download', array( $this, 'ajax_unlock_download' ) );
+		add_action( 'wp_ajax_nopriv_mwdownloads_unlock_download', array( $this, 'ajax_unlock_download' ) );
+
+		// Certificate verification endpoint.
+		add_action( 'wp_ajax_mwdownloads_verify_code', array( $this, 'ajax_verify_code' ) );
+		add_action( 'wp_ajax_nopriv_mwdownloads_verify_code', array( $this, 'ajax_verify_code' ) );
+
 		// Download counter tracking.
 		add_action( 'wp_ajax_mwdownloads_track_download', array( $this, 'ajax_track_download' ) );
 		add_action( 'wp_ajax_nopriv_mwdownloads_track_download', array( $this, 'ajax_track_download' ) );
 	}
 
 	/**
-	 * Register the zero-build Gutenberg block.
+	 * Register the zero-build Gutenberg blocks.
 	 */
 	public function register_block() {
 		if ( ! function_exists( 'register_block_type' ) ) {
@@ -72,6 +81,13 @@ class MWDownloads_Search {
 				'showInitialHelp'     => __( 'Keep off to protect personal certificates until a visitor searches.', 'mwdownloads' ),
 				'categoryLabel'       => __( 'Limit to Category (slug or ID)', 'mwdownloads' ),
 				'fallbackText'        => __( 'MWDownloads Search Block', 'mwdownloads' ),
+				'verifyTitle'         => __( 'MWDownloads Verify Certificate', 'mwdownloads' ),
+				'verifyDescription'   => __( 'Allow visitors to verify the authenticity of a certificate by its unique code.', 'mwdownloads' ),
+				'verifyHeadingDef'    => __( 'Verify Certificate', 'mwdownloads' ),
+				'verifySubtitleDef'   => __( 'Enter the verification code printed on the certificate.', 'mwdownloads' ),
+				'verifyPlaceholder'   => __( 'e.g. MWD-2026-A1B2C3', 'mwdownloads' ),
+				'verifyButtonDef'     => __( 'Verify', 'mwdownloads' ),
+				'verifyFallbackText'  => __( 'MWDownloads Verification Block', 'mwdownloads' ),
 			)
 		);
 
@@ -119,10 +135,39 @@ class MWDownloads_Search {
 				),
 			)
 		);
+
+		register_block_type(
+			'mwdownloads/verify',
+			array(
+				'api_version'     => 3,
+				'editor_script'   => 'mwdownloads-block',
+				'editor_style'    => 'mwdownloads-frontend',
+				'style'           => 'mwdownloads-frontend',
+				'render_callback' => array( $this, 'render_verify_block' ),
+				'attributes'      => array(
+					'title'       => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'subtitle'    => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'placeholder' => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'buttonText'  => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
+			)
+		);
 	}
 
 	/**
-	 * Render callback for the Gutenberg block.
+	 * Render callback for the Gutenberg search block.
 	 *
 	 * @param array $attributes Block attributes.
 	 * @return string
@@ -143,12 +188,31 @@ class MWDownloads_Search {
 	}
 
 	/**
-	 * Render callback for the [search_mwdownload] shortcode.
+	 * Render callback for the Gutenberg verify block.
+	 *
+	 * @param array $attributes Block attributes.
+	 * @return string
+	 */
+	public function render_verify_block( $attributes ) {
+		$atts = array(
+			'title'       => isset( $attributes['title'] ) && '' !== $attributes['title'] ? $attributes['title'] : __( 'Verify Certificate', 'mwdownloads' ),
+			'subtitle'    => isset( $attributes['subtitle'] ) && '' !== $attributes['subtitle'] ? $attributes['subtitle'] : __( 'Enter the verification code printed on the certificate.', 'mwdownloads' ),
+			'placeholder' => isset( $attributes['placeholder'] ) && '' !== $attributes['placeholder'] ? $attributes['placeholder'] : __( 'e.g. MWD-2026-A1B2C3', 'mwdownloads' ),
+			'button_text' => isset( $attributes['buttonText'] ) && '' !== $attributes['buttonText'] ? $attributes['buttonText'] : __( 'Verify', 'mwdownloads' ),
+		);
+
+		return $this->render_verify( $atts );
+	}
+
+	/**
+	 * Render callback for the [search_mwdownload] and [mwdownloads] shortcodes.
 	 *
 	 * @param array|string $atts Shortcode attributes.
 	 * @return string
 	 */
 	public function render_shortcode( $atts ) {
+		$default_initial = MWDownloads_Settings::get( 'show_initial' ) ? 'yes' : 'no';
+
 		$atts = shortcode_atts(
 			array(
 				'title'           => __( 'Search Downloads', 'mwdownloads' ),
@@ -157,7 +221,7 @@ class MWDownloads_Search {
 				'button_text'     => __( 'Search', 'mwdownloads' ),
 				'per_page'        => 10,
 				'show_categories' => 'yes',
-				'show_initial'    => 'no',
+				'show_initial'    => $default_initial,
 				'category'        => '',
 			),
 			$atts,
@@ -165,6 +229,27 @@ class MWDownloads_Search {
 		);
 
 		return $this->render_search( $atts );
+	}
+
+	/**
+	 * Render callback for the [mwdownloads_verify] shortcode.
+	 *
+	 * @param array|string $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function render_verify_shortcode( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'title'       => __( 'Verify Certificate', 'mwdownloads' ),
+				'subtitle'    => __( 'Enter the verification code printed on the certificate.', 'mwdownloads' ),
+				'placeholder' => __( 'e.g. MWD-2026-A1B2C3', 'mwdownloads' ),
+				'button_text' => __( 'Verify', 'mwdownloads' ),
+			),
+			$atts,
+			'mwdownloads_verify'
+		);
+
+		return $this->render_verify( $atts );
 	}
 
 	/**
@@ -293,6 +378,71 @@ class MWDownloads_Search {
 	}
 
 	/**
+	 * Render the certificate verification widget HTML.
+	 *
+	 * @param array $atts Normalized widget options.
+	 * @return string
+	 */
+	public function render_verify( $atts ) {
+		wp_enqueue_style( 'mwdownloads-frontend' );
+		wp_enqueue_script( 'mwdownloads-search' );
+
+		$instance_id   = wp_unique_id( 'mwd-verify-' );
+		$prefill_code  = isset( $_GET['mwd_verify'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['mwd_verify'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		ob_start();
+		?>
+		<section
+			id="<?php echo esc_attr( $instance_id ); ?>"
+			class="mwd-verify-widget"
+			data-auto-verify="<?php echo '' !== $prefill_code ? '1' : '0'; ?>"
+		>
+			<?php if ( '' !== $atts['title'] || '' !== $atts['subtitle'] ) : ?>
+				<header class="mwd-header">
+					<?php if ( '' !== $atts['title'] ) : ?>
+						<h2 class="mwd-title"><?php echo esc_html( $atts['title'] ); ?></h2>
+					<?php endif; ?>
+					<?php if ( '' !== $atts['subtitle'] ) : ?>
+						<p class="mwd-subtitle"><?php echo esc_html( $atts['subtitle'] ); ?></p>
+					<?php endif; ?>
+				</header>
+			<?php endif; ?>
+
+			<form class="mwd-form mwd-verify-form" method="get" action="">
+				<div class="mwd-input-group">
+					<span class="mwd-search-icon" aria-hidden="true">
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+							<polyline points="9 12 11 14 15 10"></polyline>
+						</svg>
+					</span>
+					<label class="mwd-sr-only" for="<?php echo esc_attr( $instance_id . '-code' ); ?>">
+						<?php echo esc_html( $atts['placeholder'] ); ?>
+					</label>
+					<input
+						id="<?php echo esc_attr( $instance_id . '-code' ); ?>"
+						type="text"
+						class="mwd-input mwd-verify-input"
+						name="mwd_verify"
+						value="<?php echo esc_attr( $prefill_code ); ?>"
+						placeholder="<?php echo esc_attr( $atts['placeholder'] ); ?>"
+						autocomplete="off"
+					/>
+				</div>
+
+				<button type="submit" class="mwd-submit-btn">
+					<span class="mwd-btn-label"><?php echo esc_html( $atts['button_text'] ); ?></span>
+					<span class="mwd-spinner" aria-hidden="true"></span>
+				</button>
+			</form>
+
+			<div class="mwd-verify-output" aria-live="polite"></div>
+		</section>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
 	 * Handle AJAX search requests and return structured JSON.
 	 */
 	public function ajax_search() {
@@ -321,6 +471,10 @@ class MWDownloads_Search {
 			);
 		}
 
+		$search_mode  = (string) MWDownloads_Settings::get( 'search_mode' );
+		$hide_expired = (bool) MWDownloads_Settings::get( 'hide_expired' );
+		$allow_prev   = (bool) MWDownloads_Settings::get( 'enable_preview' );
+
 		$query_args = array(
 			'post_type'      => 'download',
 			'post_status'    => 'publish',
@@ -330,12 +484,103 @@ class MWDownloads_Search {
 			'order'          => 'DESC',
 		);
 
-		if ( '' !== $raw_query ) {
-			$query_args['s'] = $raw_query;
-		}
-
 		if ( $category > 0 ) {
 			$query_args['cat'] = $category;
+		}
+
+		$meta_clauses = array();
+		if ( $hide_expired ) {
+			$meta_clauses[] = array(
+				'relation' => 'OR',
+				array(
+					'key'     => '_mwdownloads_expires_at',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => '_mwdownloads_expires_at',
+					'value'   => '',
+					'compare' => '=',
+				),
+				array(
+					'key'     => '_mwdownloads_expires_at',
+					'value'   => current_time( 'Y-m-d' ),
+					'compare' => '>=',
+					'type'    => 'DATE',
+				),
+			);
+		}
+
+		if ( '' !== $raw_query ) {
+			if ( 'exact' === $search_mode ) {
+				$meta_clauses[] = array(
+					'relation' => 'OR',
+					array(
+						'key'     => '_mwdownloads_doc_id',
+						'value'   => $raw_query,
+						'compare' => '=',
+					),
+					array(
+						'key'     => '_mwdownloads_verify_code',
+						'value'   => strtoupper( $raw_query ),
+						'compare' => '=',
+					),
+				);
+			} else {
+				// Partial match across title OR document ID OR verification code.
+				$title_ids = get_posts(
+					array(
+						'post_type'      => 'download',
+						'post_status'    => 'publish',
+						'posts_per_page' => 250,
+						'fields'         => 'ids',
+						's'              => $raw_query,
+						'no_found_rows'  => true,
+					)
+				);
+
+				$meta_ids = get_posts(
+					array(
+						'post_type'      => 'download',
+						'post_status'    => 'publish',
+						'posts_per_page' => 250,
+						'fields'         => 'ids',
+						'no_found_rows'  => true,
+						'meta_query'     => array(
+							'relation' => 'OR',
+							array(
+								'key'     => '_mwdownloads_doc_id',
+								'value'   => $raw_query,
+								'compare' => 'LIKE',
+							),
+							array(
+								'key'     => '_mwdownloads_verify_code',
+								'value'   => strtoupper( $raw_query ),
+								'compare' => 'LIKE',
+							),
+						),
+					)
+				);
+
+				$matched_ids = array_values( array_unique( array_merge( is_array( $title_ids ) ? $title_ids : array(), is_array( $meta_ids ) ? $meta_ids : array() ) ) );
+				if ( empty( $matched_ids ) ) {
+					wp_send_json_success(
+						array(
+							'items' => array(),
+							'total' => 0,
+							'pages' => 0,
+							'page'  => $paged,
+						)
+					);
+				}
+				$query_args['post__in'] = $matched_ids;
+			}
+		}
+
+		if ( ! empty( $meta_clauses ) ) {
+			if ( count( $meta_clauses ) > 1 ) {
+				$meta_clauses['relation'] = 'AND';
+			}
+			$query_args['meta_query'] = $meta_clauses;
 		}
 
 		$download_query = new WP_Query( $query_args );
@@ -358,16 +603,26 @@ class MWDownloads_Search {
 				}
 			}
 
+			$is_locked  = MWDownloads_Metabox::is_locked( $post_id );
+			$is_expired = MWDownloads_Metabox::is_expired( $post_id );
+			$ext_lower  = strtolower( (string) $file['extension'] );
+			$previewable = ! $is_locked && ! $is_expired && $allow_prev && in_array( $ext_lower, array( 'pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif' ), true );
+
 			$items[] = array(
-				'id'         => $post_id,
-				'title'      => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
-				'file_title' => $file['title'],
-				'filename'   => $file['filename'],
-				'extension'  => $file['extension'],
-				'size'       => $file['size'],
-				'url'        => esc_url_raw( $file['url'] ),
-				'categories' => $categories,
-				'date'       => get_the_date( '', $post_id ),
+				'id'          => $post_id,
+				'title'       => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
+				'file_title'  => $file['title'],
+				'filename'    => $file['filename'],
+				'extension'   => $file['extension'],
+				'size'        => $file['size'],
+				'url'         => $is_locked ? '' : esc_url_raw( $file['url'] ),
+				'locked'      => $is_locked,
+				'expired'     => $is_expired,
+				'previewable' => $previewable,
+				'doc_id'      => MWDownloads_Metabox::get_doc_id( $post_id ),
+				'verify_code' => MWDownloads_Metabox::get_verify_code( $post_id ),
+				'categories'  => $categories,
+				'date'        => get_the_date( '', $post_id ),
 			);
 		}
 
@@ -379,6 +634,101 @@ class MWDownloads_Search {
 				'total' => (int) $download_query->found_posts,
 				'pages' => (int) $download_query->max_num_pages,
 				'page'  => $paged,
+			)
+		);
+	}
+
+	/**
+	 * Unlock a passcode-protected download item after verifying PIN/password.
+	 */
+	public function ajax_unlock_download() {
+		check_ajax_referer( 'mwdownloads_search_nonce', 'nonce' );
+
+		$post_id  = isset( $_POST['post_id'] ) ? absint( wp_unslash( $_POST['post_id'] ) ) : 0;
+		$passcode = isset( $_POST['passcode'] ) ? trim( (string) wp_unslash( $_POST['passcode'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+		if ( $post_id <= 0 || 'download' !== get_post_type( $post_id ) || 'publish' !== get_post_status( $post_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Download not found.', 'mwdownloads' ) ), 404 );
+		}
+
+		if ( MWDownloads_Metabox::is_expired( $post_id ) && MWDownloads_Settings::get( 'hide_expired' ) ) {
+			wp_send_json_error( array( 'message' => __( 'This download has expired.', 'mwdownloads' ) ), 403 );
+		}
+
+		if ( MWDownloads_Metabox::is_locked( $post_id ) && ! MWDownloads_Metabox::verify_passcode( $post_id, $passcode ) ) {
+			wp_send_json_error( array( 'message' => __( 'Incorrect PIN or password.', 'mwdownloads' ) ), 403 );
+		}
+
+		$file = MWDownloads_Metabox::get_file_data( $post_id );
+		if ( empty( $file ) || empty( $file['url'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'No file attached.', 'mwdownloads' ) ), 404 );
+		}
+
+		wp_send_json_success(
+			array(
+				'url'       => esc_url_raw( $file['url'] ),
+				'filename'  => $file['filename'],
+				'extension' => $file['extension'],
+			)
+		);
+	}
+
+	/**
+	 * Verify certificate authenticity by its unique verification code.
+	 */
+	public function ajax_verify_code() {
+		check_ajax_referer( 'mwdownloads_search_nonce', 'nonce' );
+
+		$code = isset( $_GET['code'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['code'] ) ) ) : '';
+		if ( '' === $code ) {
+			wp_send_json_success( array( 'status' => 'not_found' ) );
+		}
+
+		$matches = get_posts(
+			array(
+				'post_type'      => 'download',
+				'post_status'    => 'publish',
+				'posts_per_page' => 1,
+				'no_found_rows'  => true,
+				'meta_query'     => array(
+					array(
+						'key'     => '_mwdownloads_verify_code',
+						'value'   => $code,
+						'compare' => '=',
+					),
+				),
+			)
+		);
+
+		if ( empty( $matches ) ) {
+			wp_send_json_success( array( 'status' => 'not_found' ) );
+		}
+
+		$post_id    = (int) $matches[0]->ID;
+		$is_expired = MWDownloads_Metabox::is_expired( $post_id );
+		$is_locked  = MWDownloads_Metabox::is_locked( $post_id );
+		$file       = MWDownloads_Metabox::get_file_data( $post_id );
+
+		$terms      = get_the_terms( $post_id, 'category' );
+		$categories = array();
+		if ( ! is_wp_error( $terms ) && ! empty( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$categories[] = $term->name;
+			}
+		}
+
+		wp_send_json_success(
+			array(
+				'status'      => $is_expired ? 'expired' : 'valid',
+				'id'          => $post_id,
+				'title'       => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
+				'doc_id'      => MWDownloads_Metabox::get_doc_id( $post_id ),
+				'verify_code' => MWDownloads_Metabox::get_verify_code( $post_id ),
+				'date'        => get_the_date( '', $post_id ),
+				'expires_at'  => MWDownloads_Metabox::get_expires_at( $post_id ),
+				'categories'  => $categories,
+				'locked'      => $is_locked,
+				'url'         => ( ! $is_locked && ! $is_expired && ! empty( $file['url'] ) ) ? esc_url_raw( $file['url'] ) : '',
 			)
 		);
 	}

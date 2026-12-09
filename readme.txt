@@ -5,7 +5,7 @@ Tags: downloads, certificates, diplomas, ajax search, files
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.1
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,10 +20,13 @@ Create a **Download** entry (for example, using the recipient's ID number and fu
 = Features =
 
 * **Modern, Theme-Safe UI:** Clean search card, skeleton loading states, file-type color badges (PDF, DOCX, XLSX, ZIP, images), and responsive result cards with zero Bootstrap bloat.
-* **Live Debounced AJAX Search:** Instant search with request cancellation, category filtering, and "Load more" pagination.
-* **Gutenberg Block & Shortcode:** Insert the **MWDownloads Search** block or use `[search_mwdownload]` with optional attributes (`title`, `subtitle`, `placeholder`, `per_page`, `show_categories`, `show_initial`, `category`).
-* **Privacy-Minded Defaults:** Excludes download posts from REST API listing and global WordPress search by default, and keeps personal certificates hidden until searched unless `show_initial="yes"` is enabled.
-* **Download Counter & Admin Columns:** Displays attached file status and download counts right in the WordPress admin list table.
+* **Live Debounced AJAX Search:** Instant search across titles, recipient ID numbers, and verification codes, with category filtering and "Load more" pagination.
+* **Bulk Upload & Batch Import:** Drag-and-drop multiple files or pick multiple items from the Media Library, auto-extract leading ID numbers from filenames, and publish all entries with automatic verification codes.
+* **Certificate Verification (`[mwdownloads_verify]`):** Every download gets a unique verification code (`MWD-YYYY-XXXXXX`) and public verification widget/block (`mwdownloads/verify`) with direct `?mwd_verify=` link support.
+* **PDF & Image Preview Modal:** Built-in lightbox viewer so visitors can inspect certificates or images before downloading.
+* **Access PIN & Expiration Dates:** Optionally protect any download with a hashed PIN/password or schedule an automatic expiration date.
+* **Settings, Analytics & CSV Export:** Track total downloads, top 5 files, customize your brand accent color, choose partial or exact-ID search mode, and export a formula-safe CSV report.
+* **Gutenberg Blocks & Shortcodes:** Use **MWDownloads Search**, **MWDownloads Verify Certificate**, `[search_mwdownload]`, `[mwdownloads]`, or `[mwdownloads_verify]`.
 * **Backwards Compatible:** Automatically reads files saved by MWDownloads 1.0.0.
 * **Block Theme (FSE) & Classic Theme Support:** Works seamlessly with WordPress 7.2 block themes and classic themes.
 
@@ -67,6 +70,13 @@ Yes. Version 2.0.0 automatically reads the legacy `mwdownloads_files` metadata c
 
 == Changelog ==
 
+= 2.1.0 =
+* Added **Bulk Upload** page (`Downloads -> Bulk Upload`) with multi-file drag-and-drop, Media Library multi-select, automatic leading ID extraction from filenames, shared category/expiration/PIN options, and progress tracking.
+* Added **Certificate Verification** (`[mwdownloads_verify]` shortcode, `mwdownloads/verify` Gutenberg block, auto-generated `MWD-YYYY-XXXXXX` codes, and `?mwd_verify=` link support).
+* Added **PDF & Image Preview Modal** right in search results and single download pages.
+* Added optional **Access PIN / Password Protection** (hashed with `wp_hash_password`, URLs withheld until unlocked) and **Expiration Dates**.
+* Added **Settings & Stats** dashboard (`Downloads -> Settings & Stats`) with KPI cards, Top 5 most downloaded chart, brand accent color picker, partial vs. exact-ID search mode, configurable archive slug, and CSV report export.
+
 = 2.0.1 =
 * Fixed Block Theme (FSE) compatibility for `/download/` archive and single download pages using `template_include` (tested with Twenty Twenty-Five and WordPress 7.2).
 * Added dedicated `single-download.php` template with clean download card and click tracking.
@@ -87,6 +97,9 @@ Yes. Version 2.0.0 automatically reads the legacy `mwdownloads_files` metadata c
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+Adds Bulk Upload, Certificate Verification codes & widget, PDF/Image preview modal, optional PIN protection & expiration dates, and Settings & Analytics dashboard with CSV export.
 
 = 2.0.1 =
 Fixes `/download/` archive and single view rendering on WordPress Block Themes (FSE), adds Gutenberg block editor styles/translations, and improves search UX.

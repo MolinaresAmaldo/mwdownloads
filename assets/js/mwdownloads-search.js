@@ -43,11 +43,32 @@
 		], 16);
 	}
 
+	function lockIconSvg() {
+		return createSvgIcon([
+			{ tag: 'rect', attrs: { x: '3', y: '11', width: '18', height: '11', rx: '2', ry: '2' } },
+			{ tag: 'path', attrs: { d: 'M7 11V7a5 5 0 0 1 10 0v4' } }
+		], 15);
+	}
+
+	function eyeIconSvg() {
+		return createSvgIcon([
+			{ tag: 'path', attrs: { d: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z' } },
+			{ tag: 'circle', attrs: { cx: '12', cy: '12', r: '3' } }
+		], 15);
+	}
+
 	function emptySearchSvg() {
 		return createSvgIcon([
 			{ tag: 'circle', attrs: { cx: '11', cy: '11', r: '8' } },
 			{ tag: 'line', attrs: { x1: '21', y1: '21', x2: '16.65', y2: '16.65' } }
 		], 22);
+	}
+
+	function closeIconSvg() {
+		return createSvgIcon([
+			{ tag: 'line', attrs: { x1: '18', y1: '6', x2: '6', y2: '18' } },
+			{ tag: 'line', attrs: { x1: '6', y1: '6', x2: '18', y2: '18' } }
+		], 16);
 	}
 
 	function formatResultCount(total) {
@@ -75,6 +96,223 @@
 				keepalive: true
 			}).catch(function () {});
 		}
+	}
+
+	function triggerBrowserDownload(url, filename) {
+		var a = document.createElement('a');
+		a.href = url;
+		a.setAttribute('download', filename || '');
+		a.rel = 'noopener noreferrer';
+		document.body.appendChild(a);
+		a.click();
+		document.body.removeChild(a);
+	}
+
+	/* Shared Accessible Modal Manager */
+	var modalBackdrop = null;
+	function closeModal() {
+		if (modalBackdrop && modalBackdrop.parentNode) {
+			modalBackdrop.parentNode.removeChild(modalBackdrop);
+			modalBackdrop = null;
+		}
+	}
+
+	document.addEventListener('keydown', function (event) {
+		if (event.key === 'Escape' && modalBackdrop) {
+			closeModal();
+		}
+	});
+
+	function createModalShell(titleText, isSmall) {
+		closeModal();
+		var backdrop = document.createElement('div');
+		backdrop.className = 'mwd-modal-backdrop';
+		backdrop.setAttribute('role', 'dialog');
+		backdrop.setAttribute('aria-modal', 'true');
+
+		var modal = document.createElement('div');
+		modal.className = 'mwd-modal' + (isSmall ? ' mwd-modal-sm' : '');
+
+		var header = document.createElement('div');
+		header.className = 'mwd-modal-header';
+
+		var title = document.createElement('h3');
+		title.className = 'mwd-modal-title';
+		title.textContent = titleText;
+
+		var closeBtn = document.createElement('button');
+		closeBtn.type = 'button';
+		closeBtn.className = 'mwd-modal-close';
+		closeBtn.setAttribute('aria-label', strings.close || 'Close');
+		closeBtn.appendChild(closeIconSvg());
+		closeBtn.addEventListener('click', closeModal);
+
+		header.appendChild(title);
+		header.appendChild(closeBtn);
+
+		var body = document.createElement('div');
+		body.className = 'mwd-modal-body';
+
+		var footer = document.createElement('div');
+		footer.className = 'mwd-modal-footer';
+
+		modal.appendChild(header);
+		modal.appendChild(body);
+		modal.appendChild(footer);
+		backdrop.appendChild(modal);
+
+		backdrop.addEventListener('click', function (e) {
+			if (e.target === backdrop) {
+				closeModal();
+			}
+		});
+
+		document.body.appendChild(backdrop);
+		modalBackdrop = backdrop;
+
+		return { body: body, footer: footer, closeBtn: closeBtn };
+	}
+
+	function openPreviewModal(opts) {
+		var shell = createModalShell(opts.title || opts.filename || strings.preview || 'Preview', false);
+		var ext = String(opts.extension || '').toLowerCase();
+
+		if (ext === 'pdf') {
+			var iframe = document.createElement('iframe');
+			iframe.className = 'mwd-modal-iframe';
+			iframe.src = opts.url;
+			iframe.title = opts.title || 'PDF Preview';
+			shell.body.appendChild(iframe);
+		} else {
+			var img = document.createElement('img');
+			img.className = 'mwd-modal-img';
+			img.src = opts.url;
+			img.alt = opts.title || '';
+			shell.body.appendChild(img);
+		}
+
+		var closeFootBtn = document.createElement('button');
+		closeFootBtn.type = 'button';
+		closeFootBtn.className = 'mwd-preview-btn';
+		closeFootBtn.textContent = strings.close || 'Close';
+		closeFootBtn.addEventListener('click', closeModal);
+		shell.footer.appendChild(closeFootBtn);
+
+		var dlLink = document.createElement('a');
+		dlLink.className = 'mwd-download-btn';
+		dlLink.href = opts.url;
+		dlLink.setAttribute('download', '');
+		dlLink.setAttribute('rel', 'noopener noreferrer');
+		dlLink.appendChild(downloadIconSvg());
+		var dlSpan = document.createElement('span');
+		dlSpan.textContent = strings.download || 'Download';
+		dlLink.appendChild(dlSpan);
+		if (opts.id) {
+			dlLink.addEventListener('click', function () {
+				trackDownload(opts.id);
+			});
+		}
+		shell.footer.appendChild(dlLink);
+	}
+
+	function openUnlockModal(postId, itemTitle) {
+		var shell = createModalShell(strings.unlockTitle || 'PIN / Password Required', true);
+
+		var form = document.createElement('form');
+
+		if (itemTitle) {
+			var subTitle = document.createElement('p');
+			subTitle.className = 'mwd-empty-title';
+			subTitle.textContent = itemTitle;
+			form.appendChild(subTitle);
+		}
+
+		var desc = document.createElement('p');
+		desc.className = 'mwd-empty-desc';
+		desc.textContent = strings.unlockDesc || 'Enter the access PIN or password to download this file.';
+		form.appendChild(desc);
+
+		var pinInput = document.createElement('input');
+		pinInput.type = 'password';
+		pinInput.className = 'mwd-unlock-input';
+		pinInput.placeholder = strings.unlockPlaceholder || 'Enter PIN or password...';
+		pinInput.required = true;
+		form.appendChild(pinInput);
+
+		var errMsg = document.createElement('p');
+		errMsg.className = 'mwd-unlock-error';
+		errMsg.hidden = true;
+		form.appendChild(errMsg);
+
+		shell.body.appendChild(form);
+
+		var cancelBtn = document.createElement('button');
+		cancelBtn.type = 'button';
+		cancelBtn.className = 'mwd-preview-btn';
+		cancelBtn.textContent = strings.close || 'Close';
+		cancelBtn.addEventListener('click', closeModal);
+
+		var submitBtn = document.createElement('button');
+		submitBtn.type = 'submit';
+		submitBtn.className = 'mwd-download-btn mwd-lock-btn';
+		submitBtn.textContent = strings.unlockButton || 'Unlock File';
+		submitBtn.addEventListener('click', function () {
+			if (form.requestSubmit) {
+				form.requestSubmit();
+			} else {
+				form.dispatchEvent(new Event('submit', { cancelable: true }));
+			}
+		});
+
+		shell.footer.appendChild(cancelBtn);
+		shell.footer.appendChild(submitBtn);
+
+		form.addEventListener('submit', function (event) {
+			event.preventDefault();
+			var code = pinInput.value.trim();
+			if (!code || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			errMsg.hidden = true;
+			submitBtn.disabled = true;
+
+			var body = new URLSearchParams();
+			body.append('action', 'mwdownloads_unlock_download');
+			body.append('nonce', config.nonce);
+			body.append('post_id', String(postId));
+			body.append('passcode', code);
+
+			fetch(config.ajaxUrl, {
+				method: 'POST',
+				body: body
+			})
+				.then(function (r) {
+					return r.json().then(function (json) {
+						return { ok: r.ok, json: json };
+					});
+				})
+				.then(function (res) {
+					submitBtn.disabled = false;
+					if (!res.ok || !res.json || !res.json.success || !res.json.data || !res.json.data.url) {
+						errMsg.textContent = (res.json && res.json.data && res.json.data.message) || strings.unlockWrong || 'Incorrect PIN or password.';
+						errMsg.hidden = false;
+						pinInput.focus();
+						return;
+					}
+					closeModal();
+					trackDownload(postId);
+					triggerBrowserDownload(res.json.data.url, res.json.data.filename);
+				})
+				.catch(function () {
+					submitBtn.disabled = false;
+					errMsg.textContent = strings.error || 'Error';
+					errMsg.hidden = false;
+				});
+		});
+
+		setTimeout(function () {
+			pinInput.focus();
+		}, 30);
 	}
 
 	function renderSkeleton(container) {
@@ -173,6 +411,20 @@
 			meta.appendChild(sizePill);
 		}
 
+		if (item.doc_id) {
+			var docPill = document.createElement('span');
+			docPill.className = 'mwd-meta-pill';
+			docPill.textContent = (strings.docIdLabel || 'ID') + ': ' + item.doc_id;
+			meta.appendChild(docPill);
+		}
+
+		if (item.expired) {
+			var expPill = document.createElement('span');
+			expPill.className = 'mwd-meta-pill mwd-meta-expired';
+			expPill.textContent = strings.expired || 'Expired';
+			meta.appendChild(expPill);
+		}
+
 		if (Array.isArray(item.categories)) {
 			item.categories.forEach(function (catName) {
 				var catPill = document.createElement('span');
@@ -192,22 +444,51 @@
 		var actions = document.createElement('div');
 		actions.className = 'mwd-card-actions';
 
-		var link = document.createElement('a');
-		link.className = 'mwd-download-btn';
-		link.href = item.url;
-		link.setAttribute('download', '');
-		link.setAttribute('rel', 'noopener noreferrer');
-		link.appendChild(downloadIconSvg());
+		if (item.locked) {
+			var lockBtn = document.createElement('button');
+			lockBtn.type = 'button';
+			lockBtn.className = 'mwd-download-btn mwd-lock-btn';
+			lockBtn.appendChild(lockIconSvg());
+			var lockSpan = document.createElement('span');
+			lockSpan.textContent = strings.unlock || 'Unlock & Download';
+			lockBtn.appendChild(lockSpan);
+			lockBtn.addEventListener('click', function () {
+				openUnlockModal(item.id, item.title);
+			});
+			actions.appendChild(lockBtn);
+		} else {
+			if (item.previewable && item.url) {
+				var prevBtn = document.createElement('button');
+				prevBtn.type = 'button';
+				prevBtn.className = 'mwd-preview-btn';
+				prevBtn.appendChild(eyeIconSvg());
+				var prevSpan = document.createElement('span');
+				prevSpan.textContent = strings.preview || 'Preview';
+				prevBtn.appendChild(prevSpan);
+				prevBtn.addEventListener('click', function () {
+					openPreviewModal(item);
+				});
+				actions.appendChild(prevBtn);
+			}
 
-		var btnLabel = document.createElement('span');
-		btnLabel.textContent = strings.download || 'Download';
-		link.appendChild(btnLabel);
+			var link = document.createElement('a');
+			link.className = 'mwd-download-btn';
+			link.href = item.url;
+			link.setAttribute('download', '');
+			link.setAttribute('rel', 'noopener noreferrer');
+			link.appendChild(downloadIconSvg());
 
-		link.addEventListener('click', function () {
-			trackDownload(item.id);
-		});
+			var btnLabel = document.createElement('span');
+			btnLabel.textContent = strings.download || 'Download';
+			link.appendChild(btnLabel);
 
-		actions.appendChild(link);
+			link.addEventListener('click', function () {
+				trackDownload(item.id);
+			});
+
+			actions.appendChild(link);
+		}
+
 		card.appendChild(left);
 		card.appendChild(actions);
 
@@ -431,15 +712,172 @@
 		}
 	}
 
-	document.addEventListener('DOMContentLoaded', function () {
-		var widgets = document.querySelectorAll('.mwd-search-widget');
-		widgets.forEach(initWidget);
+	function initVerifyWidget(widget) {
+		var form = widget.querySelector('.mwd-verify-form');
+		var input = widget.querySelector('.mwd-verify-input');
+		var submitBtn = widget.querySelector('.mwd-submit-btn');
+		var output = widget.querySelector('.mwd-verify-output');
+		var autoVerify = widget.getAttribute('data-auto-verify') === '1';
 
-		var trackLinks = document.querySelectorAll('[data-mwd-track-id]');
-		trackLinks.forEach(function (link) {
+		if (!form || !input || !output) {
+			return;
+		}
+
+		function renderVerifyResult(data) {
+			output.textContent = '';
+			var box = document.createElement('div');
+
+			if (!data || data.status === 'not_found') {
+				box.className = 'mwd-verify-result is-invalid';
+				var badBadge = document.createElement('span');
+				badBadge.className = 'mwd-verify-badge';
+				badBadge.textContent = strings.verifyNotFound || 'Verification code not found';
+				box.appendChild(badBadge);
+				output.appendChild(box);
+				return;
+			}
+
+			var isExpired = data.status === 'expired';
+			box.className = 'mwd-verify-result ' + (isExpired ? 'is-expired' : 'is-valid');
+
+			var badge = document.createElement('span');
+			badge.className = 'mwd-verify-badge';
+			badge.textContent = isExpired
+				? (strings.verifyExpired || 'Expired Certificate')
+				: (strings.verifyValid || 'Valid Certificate');
+			box.appendChild(badge);
+
+			var title = document.createElement('h3');
+			title.className = 'mwd-verify-title';
+			title.textContent = data.title || '';
+			box.appendChild(title);
+
+			var details = document.createElement('div');
+			details.className = 'mwd-verify-details';
+
+			if (data.verify_code) {
+				var cSpan = document.createElement('span');
+				cSpan.textContent = (strings.verifyCodeLabel || 'Code') + ': ' + data.verify_code;
+				details.appendChild(cSpan);
+			}
+			if (data.doc_id) {
+				var dSpan = document.createElement('span');
+				dSpan.textContent = (strings.docIdLabel || 'ID') + ': ' + data.doc_id;
+				details.appendChild(dSpan);
+			}
+			if (data.date) {
+				var dtSpan = document.createElement('span');
+				dtSpan.textContent = (strings.issueDateLabel || 'Issued') + ': ' + data.date;
+				details.appendChild(dtSpan);
+			}
+			if (data.expires_at) {
+				var exSpan = document.createElement('span');
+				exSpan.textContent = (strings.expiresLabel || 'Expires') + ': ' + data.expires_at;
+				details.appendChild(exSpan);
+			}
+			box.appendChild(details);
+
+			if (data.locked) {
+				var unlockBtn = document.createElement('button');
+				unlockBtn.type = 'button';
+				unlockBtn.className = 'mwd-download-btn mwd-lock-btn';
+				unlockBtn.appendChild(lockIconSvg());
+				var lockSpan = document.createElement('span');
+				lockSpan.textContent = strings.unlock || 'Unlock & Download';
+				unlockBtn.appendChild(lockSpan);
+				unlockBtn.addEventListener('click', function () {
+					openUnlockModal(data.id, data.title);
+				});
+				box.appendChild(unlockBtn);
+			} else if (data.url && !isExpired) {
+				var dl = document.createElement('a');
+				dl.className = 'mwd-download-btn';
+				dl.href = data.url;
+				dl.setAttribute('download', '');
+				dl.setAttribute('rel', 'noopener noreferrer');
+				dl.appendChild(downloadIconSvg());
+				var dlSpan = document.createElement('span');
+				dlSpan.textContent = strings.download || 'Download';
+				dl.appendChild(dlSpan);
+				dl.addEventListener('click', function () {
+					trackDownload(data.id);
+				});
+				box.appendChild(dl);
+			}
+
+			output.appendChild(box);
+		}
+
+		function verifyNow() {
+			var code = input.value.trim().toUpperCase();
+			if (!code || !config.ajaxUrl || !config.nonce) {
+				input.focus();
+				return;
+			}
+			if (submitBtn) {
+				submitBtn.classList.add('is-loading');
+				submitBtn.disabled = true;
+			}
+			output.textContent = strings.verifyChecking || 'Verifying code...';
+
+			var params = new URLSearchParams();
+			params.append('action', 'mwdownloads_verify_code');
+			params.append('nonce', config.nonce);
+			params.append('code', code);
+
+			fetch(config.ajaxUrl + '?' + params.toString(), { method: 'GET' })
+				.then(function (r) { return r.json(); })
+				.then(function (payload) {
+					if (submitBtn) {
+						submitBtn.classList.remove('is-loading');
+						submitBtn.disabled = false;
+					}
+					renderVerifyResult(payload && payload.success ? payload.data : null);
+				})
+				.catch(function () {
+					if (submitBtn) {
+						submitBtn.classList.remove('is-loading');
+						submitBtn.disabled = false;
+					}
+					output.textContent = strings.error || 'Error';
+				});
+		}
+
+		form.addEventListener('submit', function (event) {
+			event.preventDefault();
+			verifyNow();
+		});
+
+		if (autoVerify && input.value.trim()) {
+			verifyNow();
+		}
+	}
+
+	document.addEventListener('DOMContentLoaded', function () {
+		document.querySelectorAll('.mwd-search-widget').forEach(initWidget);
+		document.querySelectorAll('.mwd-verify-widget').forEach(initVerifyWidget);
+
+		document.querySelectorAll('[data-mwd-track-id]').forEach(function (link) {
 			link.addEventListener('click', function () {
 				var postId = parseInt(link.getAttribute('data-mwd-track-id') || '0', 10);
 				trackDownload(postId);
+			});
+		});
+
+		document.querySelectorAll('[data-mwd-preview-url]').forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				openPreviewModal({
+					url: btn.getAttribute('data-mwd-preview-url'),
+					extension: btn.getAttribute('data-mwd-preview-ext'),
+					title: btn.getAttribute('data-mwd-preview-title')
+				});
+			});
+		});
+
+		document.querySelectorAll('[data-mwd-unlock-id]').forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var postId = parseInt(btn.getAttribute('data-mwd-unlock-id') || '0', 10);
+				openUnlockModal(postId, btn.getAttribute('data-mwd-unlock-title') || '');
 			});
 		});
 	});

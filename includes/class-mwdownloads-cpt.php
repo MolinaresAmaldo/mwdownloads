@@ -52,9 +52,10 @@ class MWDownloads_CPT {
 			'use_featured_image'    => __( 'Use as cover image', 'mwdownloads' ),
 		);
 
-		$slug            = sanitize_title( apply_filters( 'mwdownloads_rewrite_slug', 'download' ) );
-		$show_in_rest    = (bool) apply_filters( 'mwdownloads_show_in_rest', false );
-		$exclude_search  = (bool) apply_filters( 'mwdownloads_exclude_from_search', true );
+		$default_slug    = (string) MWDownloads_Settings::get( 'archive_slug' );
+		$slug            = sanitize_title( apply_filters( 'mwdownloads_rewrite_slug', '' !== $default_slug ? $default_slug : 'download' ) );
+		$show_in_rest    = (bool) apply_filters( 'mwdownloads_show_in_rest', (bool) MWDownloads_Settings::get( 'show_in_rest' ) );
+		$exclude_search  = (bool) apply_filters( 'mwdownloads_exclude_from_search', (bool) MWDownloads_Settings::get( 'exclude_from_search' ) );
 
 		$args = array(
 			'label'               => __( 'Downloads', 'mwdownloads' ),
@@ -133,6 +134,7 @@ class MWDownloads_CPT {
 			$new_columns[ $key ] = $label;
 			if ( 'title' === $key ) {
 				$new_columns['mwdownloads_file']  = __( 'Attached File', 'mwdownloads' );
+				$new_columns['mwdownloads_meta']  = __( 'ID / Code', 'mwdownloads' );
 				$new_columns['mwdownloads_count'] = __( 'Downloads', 'mwdownloads' );
 			}
 		}
@@ -148,7 +150,9 @@ class MWDownloads_CPT {
 	 */
 	public function column_content( $column, $post_id ) {
 		if ( 'mwdownloads_file' === $column ) {
-			$file = MWDownloads_Metabox::get_file_data( (int) $post_id );
+			$file      = MWDownloads_Metabox::get_file_data( (int) $post_id );
+			$is_locked = MWDownloads_Metabox::is_locked( (int) $post_id );
+			$expired   = MWDownloads_Metabox::is_expired( (int) $post_id );
 
 			if ( empty( $file ) || empty( $file['url'] ) ) {
 				printf(
@@ -170,6 +174,32 @@ class MWDownloads_CPT {
 			);
 			if ( ! empty( $file['size'] ) ) {
 				printf( ' <span class="mwd-list-size">(%s)</span>', esc_html( $file['size'] ) );
+			}
+			if ( $is_locked ) {
+				printf( ' <span class="mwd-badge-locked">%s</span>', esc_html__( 'Locked', 'mwdownloads' ) );
+			}
+			if ( $expired ) {
+				printf( ' <span class="mwd-badge-missing">%s</span>', esc_html__( 'Expired', 'mwdownloads' ) );
+			}
+			echo '</div>';
+			return;
+		}
+
+		if ( 'mwdownloads_meta' === $column ) {
+			$doc_id = MWDownloads_Metabox::get_doc_id( (int) $post_id );
+			$code   = MWDownloads_Metabox::get_verify_code( (int) $post_id );
+
+			if ( '' === $doc_id && '' === $code ) {
+				echo '<span class="mwd-list-size">&mdash;</span>';
+				return;
+			}
+
+			echo '<div class="mwd-list-meta">';
+			if ( '' !== $doc_id ) {
+				printf( '<div><strong>%s:</strong> %s</div>', esc_html__( 'ID', 'mwdownloads' ), esc_html( $doc_id ) );
+			}
+			if ( '' !== $code ) {
+				printf( '<div><code>%s</code></div>', esc_html( $code ) );
 			}
 			echo '</div>';
 			return;
@@ -235,13 +265,19 @@ class MWDownloads_CPT {
 						<?php esc_html_e( 'Copy', 'mwdownloads' ); ?>
 					</button>
 				</div>
-				<?php if ( $archive_url ) : ?>
-					<div>
+				<div class="mwd-banner-actions">
+					<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=download&page=mwdownloads-bulk-upload' ) ); ?>" class="button button-primary button-small">
+						<?php esc_html_e( 'Bulk Upload', 'mwdownloads' ); ?>
+					</a>
+					<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=download&page=mwdownloads-settings' ) ); ?>" class="button button-secondary button-small">
+						<?php esc_html_e( 'Settings & Stats', 'mwdownloads' ); ?>
+					</a>
+					<?php if ( $archive_url ) : ?>
 						<a href="<?php echo esc_url( $archive_url ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary button-small">
 							<?php esc_html_e( 'View Public Archive', 'mwdownloads' ); ?> &rarr;
 						</a>
-					</div>
-				<?php endif; ?>
+					<?php endif; ?>
+				</div>
 			</div>
 		</div>
 		<?php

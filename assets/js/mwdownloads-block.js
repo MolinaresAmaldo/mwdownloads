@@ -122,4 +122,79 @@
 			return null;
 		}
 	});
+
+	registerBlockType('mwdownloads/verify', {
+		title: labels.verifyTitle || 'MWDownloads Verify Certificate',
+		description: labels.verifyDescription || 'Allow visitors to verify the authenticity of a certificate by its unique code.',
+		icon: 'yes-alt',
+		category: 'widgets',
+		keywords: ['verify', 'certificate', 'code', 'mwdownloads'],
+		supports: {
+			html: false,
+			align: ['wide', 'full']
+		},
+		edit: function (props) {
+			var attrs = props.attributes;
+			var setAttributes = props.setAttributes;
+			var blockProps = useBlockProps();
+
+			return el(
+				Fragment,
+				null,
+				el(
+					InspectorControls,
+					null,
+					el(
+						PanelBody,
+						{ title: labels.settingsTitle || 'Search Settings', initialOpen: true },
+						el(TextControl, {
+							label: labels.headingLabel || 'Heading',
+							value: attrs.title || '',
+							placeholder: labels.verifyHeadingDef || 'Verify Certificate',
+							onChange: function (val) {
+								setAttributes({ title: val });
+							}
+						}),
+						el(TextControl, {
+							label: labels.subtitleLabel || 'Subtitle',
+							value: attrs.subtitle || '',
+							placeholder: labels.verifySubtitleDef || 'Enter the verification code printed on the certificate.',
+							onChange: function (val) {
+								setAttributes({ subtitle: val });
+							}
+						}),
+						el(TextControl, {
+							label: labels.placeholderLabel || 'Input Placeholder',
+							value: attrs.placeholder || '',
+							placeholder: labels.verifyPlaceholder || 'e.g. MWD-2026-A1B2C3',
+							onChange: function (val) {
+								setAttributes({ placeholder: val });
+							}
+						}),
+						el(TextControl, {
+							label: labels.buttonLabel || 'Button Label',
+							value: attrs.buttonText || '',
+							placeholder: labels.verifyButtonDef || 'Verify',
+							onChange: function (val) {
+								setAttributes({ buttonText: val });
+							}
+						})
+					)
+				),
+				el(
+					'div',
+					blockProps,
+					ServerSideRender
+						? el(ServerSideRender, {
+							block: 'mwdownloads/verify',
+							attributes: attrs
+						})
+						: el('p', null, labels.verifyFallbackText || 'MWDownloads Verification Block')
+				)
+			);
+		},
+		save: function () {
+			return null;
+		}
+	});
 })(window.wp);

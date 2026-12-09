@@ -3,10 +3,10 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MWDownloads 2.0.0\n"
+"Project-Id-Version: MWDownloads 2.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mwdownloads/\n"
-"POT-Creation-Date: 2026-12-09 17:00+0000\n"
-"PO-Revision-Date: 2026-12-09 17:00-0300\n"
+"POT-Creation-Date: 2026-12-09 17:30+0000\n"
+"PO-Revision-Date: 2026-12-09 17:30-0300\n"
 "Last-Translator: Amaldo Molinares\n"
 "Language-Team: Spanish\n"
 "Language: es_ES\n"
@@ -16,16 +16,20 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: mwdownloads\n"
 
+msgid "project-id-version"
+msgstr "MWDownloads 2.1.0"
+
+msgid "language"
+msgstr "es_ES"
+
+msgid "plural-forms"
+msgstr "nplurals=2; plural=(n != 1);"
+
 msgid "All Downloads"
 msgstr "Todas las descargas"
 
-msgctxt "Post type general name"
-msgid "Downloads"
-msgstr "Descargas"
-
-msgctxt "Post type singular name"
-msgid "Download"
-msgstr "Descarga"
+msgid "Settings"
+msgstr "Ajustes"
 
 msgid "Downloads"
 msgstr "Descargas"
@@ -78,11 +82,32 @@ msgstr "Archivos descargables, certificados y documentos."
 msgid "Attached File"
 msgstr "Archivo adjunto"
 
+msgid "Attached File & Certificate Settings"
+msgstr "Archivo adjunto y ajustes del certificado"
+
+msgid "ID / Code"
+msgstr "ID / Código"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Code"
+msgstr "Código"
+
 msgid "No file attached"
 msgstr "Sin archivo adjunto"
 
 msgid "FILE"
 msgstr "ARCHIVO"
+
+msgid "Locked"
+msgstr "Protegido"
+
+msgid "Expired"
+msgstr "Expirado"
+
+msgid "Protected"
+msgstr "Protegido"
 
 msgid "MWDownloads Search Shortcode:"
 msgstr "Shortcode del buscador MWDownloads:"
@@ -93,6 +118,9 @@ msgstr "¡Copiado!"
 msgid "Copy"
 msgstr "Copiar"
 
+msgid "Copy verify link"
+msgstr "Copiar enlace de verificación"
+
 msgid "View Public Archive"
 msgstr "Ver archivo público"
 
@@ -101,6 +129,9 @@ msgstr "Cambiar archivo"
 
 msgid "Preview"
 msgstr "Vista previa"
+
+msgid "Close"
+msgstr "Cerrar"
 
 msgid "Remove"
 msgstr "Quitar"
@@ -114,6 +145,42 @@ msgstr "Selecciona un PDF, documento, imagen o archivo comprimido desde la bibli
 msgid "Select file"
 msgstr "Seleccionar archivo"
 
+msgid "ID / Document Number"
+msgstr "Número de ID / Documento"
+
+msgid "e.g. 10456789"
+msgstr "Ej. 10456789"
+
+msgid "Optional recipient ID or reference number for fast lookup."
+msgstr "Número de identificación o referencia opcional para búsqueda rápida."
+
+msgid "Expiration Date (Optional)"
+msgstr "Fecha de expiración (opcional)"
+
+msgid "Leave blank for no expiration."
+msgstr "Déjalo vacío si no expira."
+
+msgid "Access PIN / Password (Optional)"
+msgstr "PIN / Contraseña de acceso (opcional)"
+
+msgid "Leave blank to keep current PIN"
+msgstr "Déjalo vacío para mantener el PIN actual"
+
+msgid "Set a PIN to protect download"
+msgstr "Define un PIN para proteger la descarga"
+
+msgid "Remove password protection"
+msgstr "Quitar protección con contraseña"
+
+msgid "Verification Code"
+msgstr "Código de verificación"
+
+msgid "Regenerate verification code on save"
+msgstr "Regenerar código de verificación al guardar"
+
+msgid "A unique code (MWD-YYYY-XXXXXX) will be generated automatically on save."
+msgstr "Al guardar se generará automáticamente un código único (MWD-AAAA-XXXXXX)."
+
 msgid "Total downloads: %s"
 msgstr "Total de descargas: %s"
 
@@ -123,8 +190,32 @@ msgstr "Shortcode:"
 msgid "Select or Upload File"
 msgstr "Seleccionar o subir archivo"
 
+msgid "Select Files from Media Library"
+msgstr "Seleccionar archivos desde la Biblioteca de Medios"
+
 msgid "Use this file"
 msgstr "Usar este archivo"
+
+msgid "Add selected files"
+msgstr "Añadir archivos seleccionados"
+
+msgid "Ready"
+msgstr "Listo"
+
+msgid "Uploading..."
+msgstr "Subiendo..."
+
+msgid "Publishing..."
+msgstr "Publicando..."
+
+msgid "Published"
+msgstr "Publicado"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Processed %1$d of %2$d"
+msgstr "Procesados %1$d de %2$d"
 
 msgid "Searching..."
 msgstr "Buscando..."
@@ -171,11 +262,80 @@ msgstr "Filtrar por categoría"
 msgid "All categories"
 msgstr "Todas las categorías"
 
+msgid "Unlock & Download"
+msgstr "Desbloquear y descargar"
+
+msgid "PIN / Password Required"
+msgstr "PIN / Contraseña requerida"
+
+msgid "Enter the access PIN or password to download this file."
+msgstr "Ingresa el PIN o contraseña de acceso para descargar este archivo."
+
+msgid "Enter PIN or password..."
+msgstr "Ingresa el PIN o contraseña..."
+
+msgid "Unlock File"
+msgstr "Desbloquear archivo"
+
+msgid "Incorrect PIN or password. Please try again."
+msgstr "PIN o contraseña incorrecta. Inténtalo de nuevo."
+
+msgid "Verifying code..."
+msgstr "Verificando código..."
+
+msgid "Valid Certificate"
+msgstr "Certificado válido"
+
+msgid "Expired Certificate"
+msgstr "Certificado expirado"
+
+msgid "Verification code not found"
+msgstr "Código de verificación no encontrado"
+
+msgid "Issued"
+msgstr "Emitido"
+
+msgid "Expires"
+msgstr "Expira"
+
+msgid "Verify Certificate"
+msgstr "Verificar certificado"
+
+msgid "Enter the verification code printed on the certificate."
+msgstr "Ingresa el código de verificación impreso en el certificado."
+
+msgid "e.g. MWD-2026-A1B2C3"
+msgstr "Ej. MWD-2026-A1B2C3"
+
+msgid "Verify"
+msgstr "Verificar"
+
+msgid "Download not found."
+msgstr "Descarga no encontrada."
+
+msgid "This download has expired."
+msgstr "Esta descarga ha expirado."
+
+msgid "Incorrect PIN or password."
+msgstr "PIN o contraseña incorrecta."
+
+msgid "No file attached."
+msgstr "Sin archivo adjunto."
+
 msgid "MWDownloads Search"
 msgstr "Buscador MWDownloads"
 
 msgid "Display a modern AJAX search box for certificates and downloadable files."
 msgstr "Muestra un buscador AJAX moderno para certificados y archivos descargables."
+
+msgid "MWDownloads Verify Certificate"
+msgstr "Verificar Certificado MWDownloads"
+
+msgid "Allow visitors to verify the authenticity of a certificate by its unique code."
+msgstr "Permite a los visitantes verificar la autenticidad de un certificado mediante su código único."
+
+msgid "MWDownloads Verification Block"
+msgstr "Bloque de verificación MWDownloads"
 
 msgid "Search Settings"
 msgstr "Ajustes del buscador"
@@ -218,3 +378,162 @@ msgstr "Volver a todas las descargas"
 
 msgid "No file is currently attached to this download."
 msgstr "Actualmente no hay ningún archivo adjunto a esta descarga."
+
+msgid "This download has expired and is no longer available."
+msgstr "Esta descarga ha expirado y ya no está disponible."
+
+msgid "MWDownloads Settings & Stats"
+msgstr "MWDownloads — Ajustes y Estadísticas"
+
+msgid "Settings & Stats"
+msgstr "Ajustes y Estadísticas"
+
+msgid "MWDownloads — Settings & Stats"
+msgstr "MWDownloads — Ajustes y Estadísticas"
+
+msgid "Track certificate downloads, export reports, and customize search behavior and brand colors."
+msgstr "Consulta estadísticas de descargas, exporta reportes CSV y personaliza el buscador y el color de marca."
+
+msgid "Export CSV Report"
+msgstr "Exportar reporte CSV"
+
+msgid "Total Downloads"
+msgstr "Total de descargas"
+
+msgid "Total Download Clicks"
+msgstr "Clics totales de descarga"
+
+msgid "Active / Expired or Missing"
+msgstr "Activos / Expirados o sin archivo"
+
+msgid "Verification Codes Active"
+msgstr "Códigos de verificación activos"
+
+msgid "Configuration"
+msgstr "Configuración"
+
+msgid "Brand Accent Color"
+msgstr "Color principal de marca"
+
+msgid "Search Matching Mode"
+msgstr "Modo de coincidencia en búsqueda"
+
+msgid "Partial match (title, ID number, or code)"
+msgstr "Coincidencia parcial (título, ID o código)"
+
+msgid "Exact ID number or verification code only (high privacy)"
+msgstr "Solo ID o código exacto (alta privacidad)"
+
+msgid "Archive & Privacy Options"
+msgstr "Opciones de archivo y privacidad"
+
+msgid "Show recent files on /download/ before searching"
+msgstr "Mostrar archivos recientes en /download/ antes de buscar"
+
+msgid "Enable PDF & image preview modal button"
+msgstr "Habilitar botón de vista previa modal (PDF e imágenes)"
+
+msgid "Hide expired downloads from search results"
+msgstr "Ocultar descargas expiradas de los resultados"
+
+msgid "Exclude downloads from global WordPress site search"
+msgstr "Excluir descargas del buscador global de WordPress"
+
+msgid "Expose download posts in public REST API"
+msgstr "Exponer descargas en la REST API pública"
+
+msgid "Archive URL Slug"
+msgstr "Slug de la URL de archivo"
+
+msgid "Default: download. Saving a new slug automatically flushes permalinks."
+msgstr "Por defecto: download. Al cambiarlo se regeneran los enlaces permanentes automáticamente."
+
+msgid "Top 5 Most Downloaded"
+msgstr "Top 5 más descargados"
+
+msgid "No download records found yet."
+msgstr "Aún no hay descargas registradas."
+
+msgid "Available Shortcodes"
+msgstr "Shortcodes disponibles"
+
+msgid "AJAX search box and file cards."
+msgstr "Buscador AJAX y tarjetas de archivos."
+
+msgid "Certificate authenticity verification form."
+msgstr "Formulario de verificación de autenticidad de certificados."
+
+msgid "Unauthorized"
+msgstr "No autorizado"
+
+msgid "Bulk Upload Downloads"
+msgstr "Carga masiva de descargas"
+
+msgid "Bulk Upload"
+msgstr "Carga masiva"
+
+msgid "Bulk Upload Certificates & Files"
+msgstr "Carga masiva de certificados y archivos"
+
+msgid "Upload multiple files at once or pick from the Media Library, edit titles/IDs, and publish all downloads with automatic verification codes."
+msgstr "Sube múltiples archivos a la vez o selecciónalos desde la biblioteca, edita títulos/IDs y publícalos todos con códigos de verificación automáticos."
+
+msgid "Drop multiple files here to upload"
+msgstr "Arrastra y suelta varios archivos aquí para subirlos"
+
+msgid "Tip: Name files like \"10456789 - Maria Gomez.pdf\" to automatically populate the Document ID and Title."
+msgstr "Consejo: Nombra los archivos como \"10456789 - Maria Gomez.pdf\" para rellenar automáticamente el ID y el título."
+
+msgid "Choose files from computer"
+msgstr "Elegir archivos del equipo"
+
+msgid "Select from Media Library"
+msgstr "Seleccionar de la Biblioteca de Medios"
+
+msgid "Assign Category (Optional)"
+msgstr "Asignar categoría (opcional)"
+
+msgid "None"
+msgstr "Ninguna"
+
+msgid "Shared Expiration Date"
+msgstr "Fecha de expiración compartida"
+
+msgid "Shared Access PIN (Optional)"
+msgstr "PIN de acceso compartido (opcional)"
+
+msgid "Optional PIN for all items"
+msgstr "PIN opcional para todos los elementos"
+
+msgid "Auto-extract leading ID number from filename"
+msgstr "Extraer automáticamente el ID inicial del nombre del archivo"
+
+msgid "File"
+msgstr "Archivo"
+
+msgid "Post Title"
+msgstr "Título de la entrada"
+
+msgid "Document ID"
+msgstr "ID de documento"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Action"
+msgstr "Acción"
+
+msgid "Publish All Downloads"
+msgstr "Publicar todas las descargas"
+
+msgid "Clear queue"
+msgstr "Limpiar cola"
+
+msgid "Permission denied."
+msgstr "Permiso denegado."
+
+msgid "No file received."
+msgstr "No se recibió ningún archivo."
+
+msgid "Invalid attachment."
+msgstr "Archivo adjunto no válido."
