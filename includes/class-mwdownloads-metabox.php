@@ -1,6 +1,6 @@
 <?php
 /**
- * File attachment metabox, certificate fields, passcode lock, expiration, and verification helpers.
+ * File attachment metabox, certificate fields, vault storage, OTP, owner, passcode lock, and expiration.
  *
  * @package MWDownloads
  */
@@ -20,6 +20,7 @@ class MWDownloads_Metabox {
 	public function register() {
 		add_action( 'add_meta_boxes', array( $this, 'add_metabox' ) );
 		add_action( 'save_post_download', array( $this, 'save_metabox' ) );
+		add_action( 'before_delete_post', array( $this, 'cleanup_on_delete' ) );
 	}
 
 	/**
@@ -28,12 +29,23 @@ class MWDownloads_Metabox {
 	public function add_metabox() {
 		add_meta_box(
 			'mwdownloads_file_metabox',
-			__( 'Attached File & Certificate Settings', 'mwdownloads' ),
+			__( 'Attached File & Certificate Security', 'mwdownloads' ),
 			array( $this, 'render_metabox' ),
 			'download',
 			'normal',
 			'high'
 		);
+	}
+
+	/**
+	 * Delete any private vault file when a download post is permanently deleted.
+	 *
+	 * @param int $post_id Post ID being deleted.
+	 */
+	public function cleanup_on_delete( $post_id ) {
+		if ( 'download' === get_post_type( $post_id ) ) {
+			MWDownloads_Security::delete_vault_file( (int) $post_id );
+		}
 	}
 
 	/**
@@ -82,6 +94,38 @@ class MWDownloads_Metabox {
 			$base = home_url( '/' );
 		}
 		return add_query_arg( 'mwd_verify', rawurlencode( $code ), $base );
+	}
+
+	/**
+	 * Get the optional recipient email associated with a download post.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return string
+	 */
+	public static function get_recipient_email( $post_id ) {
+		return (string) get_post_meta( absint( $post_id ), '_mwdownloads_recipient_email', true );
+	}
+
+	/**
+	 * Determine whether email OTP verification is required before downloading.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return bool
+	 */
+	public static function requires_otp( $post_id ) {
+		$post_id = absint( $post_id );
+		return '1' === (string) get_post_meta( $post_id, '_mwdownloads_require_otp', true )
+			&& is_email( self::get_recipient_email( $post_id ) );
+	}
+
+	/**
+	 * Get the WordPress user ID that owns this download (0 if unrestricted).
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return int
+	 */
+	public static function get_owner_user_id( $post_id ) {
+		return absint( get_post_meta( absint( $post_id ), '_mwdownloads_owner_user_id', true ) );
 	}
 
 	/**
@@ -134,6 +178,28 @@ class MWDownloads_Metabox {
 	}
 
 	/**
+	 * Determine the effective protection gate for a download post.
+	 *
+	 * @param int $post_id Download post ID.
+	 * @return string 'owner'|'otp'|'pin'|'none'
+	 */
+	public static function get_protection_type( $post_id ) {
+		$post_id  = absint( $post_id );
+		$owner_id = self::get_owner_user_id( $post_id );
+
+		if ( $owner_id > 0 && get_current_user_id() !== $owner_id && ! current_user_can( 'edit_others_posts' ) ) {
+			return 'owner';
+		}
+		if ( self::requires_otp( $post_id ) ) {
+			return 'otp';
+		}
+		if ( self::is_locked( $post_id ) ) {
+			return 'pin';
+		}
+		return 'none';
+	}
+
+	/**
 	 * Build normalized file metadata array from an attachment ID.
 	 *
 	 * @param int $attachment_id Attachment post ID.
@@ -168,28 +234,52 @@ class MWDownloads_Metabox {
 		}
 
 		return array(
-			'attachment_id' => $attachment_id,
-			'title'         => html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ),
-			'filename'      => $filename,
-			'extension'     => $extension,
-			'size'          => $size,
-			'url'           => $url,
-			'mime'          => (string) get_post_mime_type( $attachment_id ),
-			'is_legacy'     => false,
+			'attachment_id'     => $attachment_id,
+			'title'             => html_entity_decode( $title, ENT_QUOTES, 'UTF-8' ),
+			'filename'          => $filename,
+			'extension'         => $extension,
+			'size'              => $size,
+			'url'               => $url,
+			'admin_preview_url' => $url,
+			'mime'              => (string) get_post_mime_type( $attachment_id ),
+			'in_vault'          => false,
+			'is_legacy'         => false,
 		);
 	}
 
 	/**
-	 * Retrieve normalized file data for a download post, supporting v2 attachment IDs
-	 * as well as legacy v1.0.0 CSV post meta.
+	 * Retrieve normalized file data for a download post (Private Vault -> Attachment ID -> Legacy v1.0.0).
 	 *
 	 * @param int $post_id Download post ID.
 	 * @return array
 	 */
 	public static function get_file_data( $post_id ) {
-		$post_id       = absint( $post_id );
-		$attachment_id = absint( get_post_meta( $post_id, '_mwdownloads_attachment_id', true ) );
+		$post_id    = absint( $post_id );
+		$vault_path = MWDownloads_Security::get_vault_file_path( $post_id );
 
+		if ( '' !== $vault_path ) {
+			$meta      = get_post_meta( $post_id, '_mwdownloads_vault_meta', true );
+			$meta      = is_array( $meta ) ? $meta : array();
+			$filename  = ! empty( $meta['filename'] ) ? $meta['filename'] : wp_basename( $vault_path );
+			$extension = ! empty( $meta['extension'] ) ? $meta['extension'] : strtoupper( (string) pathinfo( $filename, PATHINFO_EXTENSION ) );
+			$size      = ! empty( $meta['size'] ) ? $meta['size'] : (string) size_format( (int) filesize( $vault_path ), 1 );
+			$preview   = MWDownloads_Security::build_download_url( $post_id, 'inline', 3600 );
+
+			return array(
+				'attachment_id'     => 0,
+				'title'             => ! empty( $meta['title'] ) ? $meta['title'] : $filename,
+				'filename'          => $filename,
+				'extension'         => $extension,
+				'size'              => $size,
+				'url'               => '',
+				'admin_preview_url' => $preview,
+				'mime'              => ! empty( $meta['mime'] ) ? $meta['mime'] : 'application/octet-stream',
+				'in_vault'          => true,
+				'is_legacy'         => false,
+			);
+		}
+
+		$attachment_id = absint( get_post_meta( $post_id, '_mwdownloads_attachment_id', true ) );
 		if ( $attachment_id > 0 ) {
 			$att_data = self::get_file_data_from_attachment( $attachment_id );
 			if ( ! empty( $att_data ) ) {
@@ -209,14 +299,16 @@ class MWDownloads_Metabox {
 
 			if ( '' !== $url ) {
 				return array(
-					'attachment_id' => 0,
-					'title'         => '' !== $title ? $title : $filename,
-					'filename'      => $filename,
-					'extension'     => $extension,
-					'size'          => $size,
-					'url'           => $url,
-					'mime'          => '',
-					'is_legacy'     => true,
+					'attachment_id'     => 0,
+					'title'             => '' !== $title ? $title : $filename,
+					'filename'          => $filename,
+					'extension'         => $extension,
+					'size'              => $size,
+					'url'               => $url,
+					'admin_preview_url' => $url,
+					'mime'              => '',
+					'in_vault'          => false,
+					'is_legacy'         => true,
 				);
 			}
 		}
@@ -234,7 +326,8 @@ class MWDownloads_Metabox {
 
 		$post_id       = (int) $post->ID;
 		$file          = self::get_file_data( $post_id );
-		$has_file      = ! empty( $file ) && ! empty( $file['url'] );
+		$has_file      = ! empty( $file ) && ( ! empty( $file['url'] ) || ! empty( $file['in_vault'] ) );
+		$in_vault      = ! empty( $file['in_vault'] );
 		$attachment_id = $has_file ? (int) $file['attachment_id'] : 0;
 		$count         = (int) get_post_meta( $post_id, '_mwdownloads_count', true );
 
@@ -242,13 +335,17 @@ class MWDownloads_Metabox {
 		$title    = $has_file ? $file['title'] : '';
 		$filename = $has_file ? $file['filename'] : '';
 		$size     = $has_file ? $file['size'] : '';
-		$url      = $has_file ? $file['url'] : '';
+		$preview  = $has_file && ! empty( $file['admin_preview_url'] ) ? $file['admin_preview_url'] : '';
 
-		$doc_id      = self::get_doc_id( $post_id );
-		$verify_code = self::get_verify_code( $post_id );
-		$verify_url  = self::get_verify_url( $post_id );
-		$expires_at  = self::get_expires_at( $post_id );
-		$is_locked   = self::is_locked( $post_id );
+		$doc_id          = self::get_doc_id( $post_id );
+		$verify_code     = self::get_verify_code( $post_id );
+		$verify_url      = self::get_verify_url( $post_id );
+		$expires_at      = self::get_expires_at( $post_id );
+		$is_locked       = self::is_locked( $post_id );
+		$recipient_email = self::get_recipient_email( $post_id );
+		$require_otp     = '1' === (string) get_post_meta( $post_id, '_mwdownloads_require_otp', true );
+		$owner_user_id   = self::get_owner_user_id( $post_id );
+		$vault_default   = $in_vault || (bool) MWDownloads_Settings::get( 'private_vault' );
 		?>
 		<div class="mwd-admin-metabox" id="mwd-admin-metabox">
 			<input type="hidden" id="mwdownloads_attachment_id" name="mwdownloads_attachment_id" value="<?php echo esc_attr( (string) $attachment_id ); ?>" />
@@ -270,6 +367,9 @@ class MWDownloads_Metabox {
 					<div class="mwd-admin-card-sub">
 						<span id="mwd-admin-filename"><?php echo esc_html( $filename ); ?></span>
 						<span class="mwd-admin-size-pill" id="mwd-admin-size" <?php echo '' !== $size ? '' : 'hidden'; ?>><?php echo esc_html( $size ); ?></span>
+						<?php if ( $in_vault ) : ?>
+							<span class="mwd-badge-vault"><?php esc_html_e( 'Private Vault', 'mwdownloads' ); ?></span>
+						<?php endif; ?>
 					</div>
 				</div>
 
@@ -277,7 +377,7 @@ class MWDownloads_Metabox {
 					<button type="button" class="button button-secondary" id="mwd-change-file">
 						<?php esc_html_e( 'Change file', 'mwdownloads' ); ?>
 					</button>
-					<a href="<?php echo esc_url( $url ? $url : '#' ); ?>" target="_blank" rel="noopener noreferrer" class="button button-link" id="mwd-preview-file">
+					<a href="<?php echo esc_url( $preview ? $preview : '#' ); ?>" target="_blank" rel="noopener noreferrer" class="button button-link" id="mwd-preview-file">
 						<?php esc_html_e( 'Preview', 'mwdownloads' ); ?>
 					</a>
 					<button type="button" class="button button-link-delete" id="mwd-remove-file">
@@ -301,6 +401,14 @@ class MWDownloads_Metabox {
 				</button>
 			</div>
 
+			<div class="mwd-vault-toggle-row">
+				<label class="mwd-inline-check">
+					<input type="checkbox" name="mwdownloads_store_in_vault" value="1" <?php checked( $vault_default ); ?> />
+					<strong><?php esc_html_e( 'Protect in Private Vault', 'mwdownloads' ); ?></strong> &mdash;
+					<?php esc_html_e( 'Move file out of public Media Library into blocked storage (accessible only via signed links).', 'mwdownloads' ); ?>
+				</label>
+			</div>
+
 			<div class="mwd-admin-fields-grid">
 				<div class="mwd-admin-field">
 					<label for="mwdownloads_doc_id"><?php esc_html_e( 'ID / Document Number', 'mwdownloads' ); ?></label>
@@ -316,14 +424,35 @@ class MWDownloads_Metabox {
 				</div>
 
 				<div class="mwd-admin-field">
-					<label for="mwdownloads_expires_at"><?php esc_html_e( 'Expiration Date (Optional)', 'mwdownloads' ); ?></label>
+					<label for="mwdownloads_recipient_email"><?php esc_html_e( 'Recipient Email (for OTP)', 'mwdownloads' ); ?></label>
 					<input
-						type="date"
-						id="mwdownloads_expires_at"
-						name="mwdownloads_expires_at"
-						value="<?php echo esc_attr( $expires_at ); ?>"
+						type="email"
+						id="mwdownloads_recipient_email"
+						name="mwdownloads_recipient_email"
+						value="<?php echo esc_attr( $recipient_email ); ?>"
+						placeholder="<?php echo esc_attr__( 'recipient@example.com', 'mwdownloads' ); ?>"
+						class="regular-text"
 					/>
-					<span class="description"><?php esc_html_e( 'Leave blank for no expiration.', 'mwdownloads' ); ?></span>
+					<label class="mwd-inline-check">
+						<input type="checkbox" name="mwdownloads_require_otp" value="1" <?php checked( $require_otp ); ?> />
+						<?php esc_html_e( 'Require 6-digit Email OTP verification before download', 'mwdownloads' ); ?>
+					</label>
+				</div>
+
+				<div class="mwd-admin-field">
+					<label for="mwdownloads_owner_user_id"><?php esc_html_e( 'WordPress User Owner (Optional)', 'mwdownloads' ); ?></label>
+					<?php
+					wp_dropdown_users(
+						array(
+							'name'              => 'mwdownloads_owner_user_id',
+							'id'                => 'mwdownloads_owner_user_id',
+							'selected'          => $owner_user_id,
+							'show_option_none'  => __( 'Anyone (no user restriction)', 'mwdownloads' ),
+							'option_none_value' => '0',
+						)
+					);
+					?>
+					<span class="description"><?php esc_html_e( 'If set, only this logged-in user can view and download the file.', 'mwdownloads' ); ?></span>
 				</div>
 
 				<div class="mwd-admin-field">
@@ -347,6 +476,17 @@ class MWDownloads_Metabox {
 							<?php esc_html_e( 'Remove password protection', 'mwdownloads' ); ?>
 						</label>
 					<?php endif; ?>
+				</div>
+
+				<div class="mwd-admin-field">
+					<label for="mwdownloads_expires_at"><?php esc_html_e( 'Expiration Date (Optional)', 'mwdownloads' ); ?></label>
+					<input
+						type="date"
+						id="mwdownloads_expires_at"
+						name="mwdownloads_expires_at"
+						value="<?php echo esc_attr( $expires_at ); ?>"
+					/>
+					<span class="description"><?php esc_html_e( 'Leave blank for no expiration.', 'mwdownloads' ); ?></span>
 				</div>
 
 				<div class="mwd-admin-field">
@@ -398,7 +538,7 @@ class MWDownloads_Metabox {
 	}
 
 	/**
-	 * Save the attached file and certificate metadata securely.
+	 * Save the attached file, vault state, and certificate security metadata.
 	 *
 	 * @param int $post_id Post ID being saved.
 	 */
@@ -432,14 +572,23 @@ class MWDownloads_Metabox {
 			? sanitize_text_field( wp_unslash( $_POST['mwdownloads_remove_legacy'] ) )
 			: '0';
 
+		$store_in_vault = ! empty( $_POST['mwdownloads_store_in_vault'] );
+
 		if ( $attachment_id > 0 && 'attachment' === get_post_type( $attachment_id ) ) {
-			update_post_meta( $post_id, '_mwdownloads_attachment_id', $attachment_id );
-			delete_post_meta( $post_id, 'mwdownloads_files' );
-		} else {
-			delete_post_meta( $post_id, '_mwdownloads_attachment_id' );
-			if ( '1' === $remove_legacy ) {
-				delete_post_meta( $post_id, 'mwdownloads_files' );
+			if ( $store_in_vault ) {
+				$moved = MWDownloads_Security::move_attachment_to_vault( $post_id, $attachment_id, true );
+				if ( ! $moved ) {
+					update_post_meta( $post_id, '_mwdownloads_attachment_id', $attachment_id );
+				}
+			} else {
+				MWDownloads_Security::delete_vault_file( $post_id );
+				update_post_meta( $post_id, '_mwdownloads_attachment_id', $attachment_id );
 			}
+			delete_post_meta( $post_id, 'mwdownloads_files' );
+		} elseif ( '1' === $remove_legacy ) {
+			delete_post_meta( $post_id, '_mwdownloads_attachment_id' );
+			delete_post_meta( $post_id, 'mwdownloads_files' );
+			MWDownloads_Security::delete_vault_file( $post_id );
 		}
 
 		// Save Document / ID number.
@@ -449,6 +598,32 @@ class MWDownloads_Metabox {
 				update_post_meta( $post_id, '_mwdownloads_doc_id', $doc_id );
 			} else {
 				delete_post_meta( $post_id, '_mwdownloads_doc_id' );
+			}
+		}
+
+		// Save Recipient Email & OTP flag.
+		if ( isset( $_POST['mwdownloads_recipient_email'] ) ) {
+			$email = sanitize_email( wp_unslash( $_POST['mwdownloads_recipient_email'] ) );
+			if ( '' !== $email && is_email( $email ) ) {
+				update_post_meta( $post_id, '_mwdownloads_recipient_email', $email );
+			} else {
+				delete_post_meta( $post_id, '_mwdownloads_recipient_email' );
+			}
+		}
+
+		if ( ! empty( $_POST['mwdownloads_require_otp'] ) ) {
+			update_post_meta( $post_id, '_mwdownloads_require_otp', '1' );
+		} else {
+			delete_post_meta( $post_id, '_mwdownloads_require_otp' );
+		}
+
+		// Save WordPress User Owner.
+		if ( isset( $_POST['mwdownloads_owner_user_id'] ) ) {
+			$owner_id = absint( wp_unslash( $_POST['mwdownloads_owner_user_id'] ) );
+			if ( $owner_id > 0 && get_userdata( $owner_id ) ) {
+				update_post_meta( $post_id, '_mwdownloads_owner_user_id', $owner_id );
+			} else {
+				delete_post_meta( $post_id, '_mwdownloads_owner_user_id' );
 			}
 		}
 

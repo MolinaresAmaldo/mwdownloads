@@ -44,13 +44,14 @@ class MWDownloads_Bulk {
 		if ( ! current_user_can( 'upload_files' ) ) {
 			return;
 		}
+		$vault_default = (bool) MWDownloads_Settings::get( 'private_vault' );
 		?>
 		<div class="wrap mwd-bulk-wrap" id="mwd-bulk-app">
 			<div class="mwd-page-head">
 				<div>
 					<h1><?php esc_html_e( 'Bulk Upload Certificates & Files', 'mwdownloads' ); ?></h1>
 					<p class="description">
-						<?php esc_html_e( 'Upload multiple files at once or pick from the Media Library, edit titles/IDs, and publish all downloads with automatic verification codes.', 'mwdownloads' ); ?>
+						<?php esc_html_e( 'Upload multiple files at once or pick from the Media Library, edit titles/IDs/emails, and publish all downloads with automatic verification codes.', 'mwdownloads' ); ?>
 					</p>
 				</div>
 				<div>
@@ -90,12 +91,12 @@ class MWDownloads_Bulk {
 						<?php
 						wp_dropdown_categories(
 							array(
-								'taxonomy'         => 'category',
-								'hide_empty'       => false,
-								'show_option_none' => __( 'None', 'mwdownloads' ),
-								'option_none_value'=> '0',
-								'name'             => 'mwd_bulk_category',
-								'id'               => 'mwd-bulk-category',
+								'taxonomy'          => 'category',
+								'hide_empty'        => false,
+								'show_option_none'  => __( 'None', 'mwdownloads' ),
+								'option_none_value' => '0',
+								'name'              => 'mwd_bulk_category',
+								'id'                => 'mwd-bulk-category',
 							)
 						);
 						?>
@@ -116,6 +117,14 @@ class MWDownloads_Bulk {
 							<input type="checkbox" id="mwd-bulk-extract-id" checked />
 							<?php esc_html_e( 'Auto-extract leading ID number from filename', 'mwdownloads' ); ?>
 						</label>
+						<label>
+							<input type="checkbox" id="mwd-bulk-require-otp" />
+							<?php esc_html_e( 'Require Email OTP for items with an email', 'mwdownloads' ); ?>
+						</label>
+						<label>
+							<input type="checkbox" id="mwd-bulk-private-vault" <?php checked( $vault_default ); ?> />
+							<?php esc_html_e( 'Store uploaded files in Private Vault', 'mwdownloads' ); ?>
+						</label>
 					</div>
 				</div>
 
@@ -133,6 +142,7 @@ class MWDownloads_Bulk {
 								<th><?php esc_html_e( 'File', 'mwdownloads' ); ?></th>
 								<th><?php esc_html_e( 'Post Title', 'mwdownloads' ); ?></th>
 								<th><?php esc_html_e( 'Document ID', 'mwdownloads' ); ?></th>
+								<th><?php esc_html_e( 'Recipient Email', 'mwdownloads' ); ?></th>
 								<th><?php esc_html_e( 'Status', 'mwdownloads' ); ?></th>
 								<th><?php esc_html_e( 'Action', 'mwdownloads' ); ?></th>
 							</tr>
@@ -191,12 +201,15 @@ class MWDownloads_Bulk {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'mwdownloads' ) ), 403 );
 		}
 
-		$attachment_id = isset( $_POST['attachment_id'] ) ? absint( wp_unslash( $_POST['attachment_id'] ) ) : 0;
-		$title         = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
-		$doc_id        = isset( $_POST['doc_id'] ) ? sanitize_text_field( wp_unslash( $_POST['doc_id'] ) ) : '';
-		$category_id   = isset( $_POST['category'] ) ? absint( wp_unslash( $_POST['category'] ) ) : 0;
-		$expires_at    = isset( $_POST['expires_at'] ) ? sanitize_text_field( wp_unslash( $_POST['expires_at'] ) ) : '';
-		$passcode      = isset( $_POST['passcode'] ) ? trim( (string) wp_unslash( $_POST['passcode'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$attachment_id   = isset( $_POST['attachment_id'] ) ? absint( wp_unslash( $_POST['attachment_id'] ) ) : 0;
+		$title           = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
+		$doc_id          = isset( $_POST['doc_id'] ) ? sanitize_text_field( wp_unslash( $_POST['doc_id'] ) ) : '';
+		$recipient_email = isset( $_POST['recipient_email'] ) ? sanitize_email( wp_unslash( $_POST['recipient_email'] ) ) : '';
+		$require_otp     = isset( $_POST['require_otp'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['require_otp'] ) );
+		$store_in_vault  = isset( $_POST['store_in_vault'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['store_in_vault'] ) );
+		$category_id     = isset( $_POST['category'] ) ? absint( wp_unslash( $_POST['category'] ) ) : 0;
+		$expires_at      = isset( $_POST['expires_at'] ) ? sanitize_text_field( wp_unslash( $_POST['expires_at'] ) ) : '';
+		$passcode        = isset( $_POST['passcode'] ) ? trim( (string) wp_unslash( $_POST['passcode'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 		if ( $attachment_id <= 0 || 'attachment' !== get_post_type( $attachment_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid attachment.', 'mwdownloads' ) ), 400 );
@@ -223,10 +236,24 @@ class MWDownloads_Bulk {
 			wp_set_post_categories( $post_id, array( $category_id ) );
 		}
 
-		update_post_meta( $post_id, '_mwdownloads_attachment_id', $attachment_id );
+		if ( $store_in_vault ) {
+			$moved = MWDownloads_Security::move_attachment_to_vault( $post_id, $attachment_id, true );
+			if ( ! $moved ) {
+				update_post_meta( $post_id, '_mwdownloads_attachment_id', $attachment_id );
+			}
+		} else {
+			update_post_meta( $post_id, '_mwdownloads_attachment_id', $attachment_id );
+		}
 
 		if ( '' !== $doc_id ) {
 			update_post_meta( $post_id, '_mwdownloads_doc_id', $doc_id );
+		}
+
+		if ( '' !== $recipient_email && is_email( $recipient_email ) ) {
+			update_post_meta( $post_id, '_mwdownloads_recipient_email', $recipient_email );
+			if ( $require_otp ) {
+				update_post_meta( $post_id, '_mwdownloads_require_otp', '1' );
+			}
 		}
 
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $expires_at ) ) {

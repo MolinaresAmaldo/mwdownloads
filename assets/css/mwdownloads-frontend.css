@@ -911,3 +911,49 @@
 	font-weight: 600;
 	color: #dc2626;
 }
+
+/* Email OTP Verification Styles */
+.mwd-otp-btn {
+	border: 0;
+	cursor: pointer;
+	font-family: inherit;
+	background: #0f766e;
+}
+
+.mwd-otp-btn:hover {
+	background: #0d9488;
+}
+
+.mwd-otp-email-pill {
+	display: inline-block;
+	margin-top: 0.65rem;
+	padding: 0.35rem 0.85rem;
+	border-radius: 999px;
+	background: #f1f5f9;
+	border: 1px solid #cbd5e1;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 0.88rem;
+	font-weight: 600;
+	color: #0f172a;
+}
+
+.mwd-otp-code-input {
+	text-align: center;
+	font-size: 1.4rem;
+	font-weight: 700;
+	letter-spacing: 0.45em;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.mwd-otp-resend {
+	display: inline-block;
+	margin-top: 0.65rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--mwd-primary, #2563eb);
+	font-size: 0.85rem;
+	font-weight: 600;
+	cursor: pointer;
+	text-decoration: underline;
+}

@@ -2,9 +2,9 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MWDownloads 2.1.0\n"
+"Project-Id-Version: MWDownloads 2.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mwdownloads/\n"
-"POT-Creation-Date: 2026-12-09 17:30+0000\n"
+"POT-Creation-Date: 2026-12-10 07:25+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -530,4 +530,148 @@ msgid "No file received."
 msgstr ""
 
 msgid "Invalid attachment."
+msgstr ""
+
+msgid "Attached File & Certificate Security"
+msgstr ""
+
+msgid "Private Vault"
+msgstr ""
+
+msgid "Vault"
+msgstr ""
+
+msgid "OTP"
+msgstr ""
+
+msgid "Owner"
+msgstr ""
+
+msgid "Protect in Private Vault"
+msgstr ""
+
+msgid "Move file out of public Media Library into blocked storage (accessible only via signed links)."
+msgstr ""
+
+msgid "Recipient Email (for OTP)"
+msgstr ""
+
+msgid "recipient@example.com"
+msgstr ""
+
+msgid "Require 6-digit Email OTP verification before download"
+msgstr ""
+
+msgid "WordPress User Owner (Optional)"
+msgstr ""
+
+msgid "Anyone (no user restriction)"
+msgstr ""
+
+msgid "If set, only this logged-in user can view and download the file."
+msgstr ""
+
+msgid "Private Vault & Access Control"
+msgstr ""
+
+msgid "Store new uploads in Private Vault by default (blocks direct URL access)"
+msgstr ""
+
+msgid "Vault .htaccess active"
+msgstr ""
+
+msgid "Vault initializes on first upload"
+msgstr ""
+
+msgid "Serve downloads via signed, expiring temporary links (15 min)"
+msgstr ""
+
+msgid "Email OTP validity (minutes):"
+msgstr ""
+
+msgid "Upload multiple files at once or pick from the Media Library, edit titles/IDs/emails, and publish all downloads with automatic verification codes."
+msgstr ""
+
+msgid "Require Email OTP for items with an email"
+msgstr ""
+
+msgid "Store uploaded files in Private Vault"
+msgstr ""
+
+msgid "Recipient Email"
+msgstr ""
+
+msgid "Verify Email & Download"
+msgstr ""
+
+msgid "Email Verification Required"
+msgstr ""
+
+msgid "To protect your privacy, we will send a 6-digit verification code to the registered email:"
+msgstr ""
+
+msgid "Send Code by Email"
+msgstr ""
+
+msgid "Sending code..."
+msgstr ""
+
+msgid "Enter the 6-digit code sent to %s:"
+msgstr ""
+
+msgid "000000"
+msgstr ""
+
+msgid "Verify & Download"
+msgstr ""
+
+msgid "Resend code"
+msgstr ""
+
+msgid "Log in to Download"
+msgstr ""
+
+msgid "This file is private and belongs to another account."
+msgstr ""
+
+msgid "This download link has expired or is invalid."
+msgstr ""
+
+msgid "Download not available."
+msgstr ""
+
+msgid "You do not have permission to access this private file."
+msgstr ""
+
+msgid "File not found on server."
+msgstr ""
+
+msgid "No valid recipient email is configured for this download."
+msgstr ""
+
+msgid "Please wait a minute before requesting another code."
+msgstr ""
+
+msgid "Too many code requests. Please try again later."
+msgstr ""
+
+msgid "[%2$s] Your download verification code: %1$s"
+msgstr ""
+
+msgid "Please enter the 6-digit verification code."
+msgstr ""
+
+msgid "The verification code has expired. Please request a new one."
+msgstr ""
+
+msgid "Too many incorrect attempts. Please request a new code."
+msgstr ""
+
+msgid "Invalid verification code. Please check your email and try again."
+msgstr ""
+
+msgid "Email verification is required for this file."
+msgstr ""
+
+msgid "Please log in with the authorized account."
 msgstr ""

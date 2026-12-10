@@ -257,6 +257,47 @@
 	margin-left: 4px;
 }
 
+.mwd-badge-vault {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: #edfaef;
+	border: 1px solid #a7f3d0;
+	color: #047857;
+	font-size: 10.5px;
+	font-weight: 700;
+}
+
+.mwd-badge-otp {
+	display: inline-block;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: #ecfeff;
+	border: 1px solid #a5f3fc;
+	color: #0e7490;
+	font-size: 10px;
+	font-weight: 700;
+}
+
+.mwd-badge-owner {
+	display: inline-block;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: #f5f3ff;
+	border: 1px solid #ddd6fe;
+	color: #6d28d9;
+	font-size: 10px;
+	font-weight: 700;
+}
+
+.mwd-vault-toggle-row {
+	margin-top: 12px;
+	padding: 10px 12px;
+	background: #f0fdf4;
+	border: 1px solid #bbf7d0;
+	border-radius: 6px;
+}
+
 .mwd-badge-count {
 	display: inline-block;
 	min-width: 28px;

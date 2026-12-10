@@ -50,6 +50,13 @@
 		], 15);
 	}
 
+	function mailIconSvg() {
+		return createSvgIcon([
+			{ tag: 'path', attrs: { d: 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z' } },
+			{ tag: 'polyline', attrs: { points: '22,6 12,13 2,6' } }
+		], 15);
+	}
+
 	function eyeIconSvg() {
 		return createSvgIcon([
 			{ tag: 'path', attrs: { d: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z' } },
@@ -174,19 +181,20 @@
 	}
 
 	function openPreviewModal(opts) {
+		var previewSrc = opts.preview_url || opts.url;
 		var shell = createModalShell(opts.title || opts.filename || strings.preview || 'Preview', false);
 		var ext = String(opts.extension || '').toLowerCase();
 
 		if (ext === 'pdf') {
 			var iframe = document.createElement('iframe');
 			iframe.className = 'mwd-modal-iframe';
-			iframe.src = opts.url;
+			iframe.src = previewSrc;
 			iframe.title = opts.title || 'PDF Preview';
 			shell.body.appendChild(iframe);
 		} else {
 			var img = document.createElement('img');
 			img.className = 'mwd-modal-img';
-			img.src = opts.url;
+			img.src = previewSrc;
 			img.alt = opts.title || '';
 			shell.body.appendChild(img);
 		}
@@ -200,14 +208,14 @@
 
 		var dlLink = document.createElement('a');
 		dlLink.className = 'mwd-download-btn';
-		dlLink.href = opts.url;
+		dlLink.href = opts.url || previewSrc;
 		dlLink.setAttribute('download', '');
 		dlLink.setAttribute('rel', 'noopener noreferrer');
 		dlLink.appendChild(downloadIconSvg());
 		var dlSpan = document.createElement('span');
 		dlSpan.textContent = strings.download || 'Download';
 		dlLink.appendChild(dlSpan);
-		if (opts.id) {
+		if (opts.id && !opts.proxied) {
 			dlLink.addEventListener('click', function () {
 				trackDownload(opts.id);
 			});
@@ -300,7 +308,9 @@
 						return;
 					}
 					closeModal();
-					trackDownload(postId);
+					if (!res.json.data.proxied) {
+						trackDownload(postId);
+					}
 					triggerBrowserDownload(res.json.data.url, res.json.data.filename);
 				})
 				.catch(function () {
@@ -313,6 +323,190 @@
 		setTimeout(function () {
 			pinInput.focus();
 		}, 30);
+	}
+
+	function openOtpModal(postId, itemTitle, maskedEmail) {
+		var shell = createModalShell(strings.otpTitle || 'Email Verification Required', true);
+		var challengeToken = '';
+
+		var step1 = document.createElement('div');
+		step1.className = 'mwd-otp-step';
+
+		if (itemTitle) {
+			var subTitle = document.createElement('p');
+			subTitle.className = 'mwd-empty-title';
+			subTitle.textContent = itemTitle;
+			step1.appendChild(subTitle);
+		}
+
+		var desc = document.createElement('p');
+		desc.className = 'mwd-empty-desc';
+		desc.textContent = strings.otpDesc || 'To protect your privacy, we will send a 6-digit verification code to the registered email:';
+		step1.appendChild(desc);
+
+		if (maskedEmail) {
+			var emailPill = document.createElement('div');
+			emailPill.className = 'mwd-otp-email-pill';
+			emailPill.textContent = maskedEmail;
+			step1.appendChild(emailPill);
+		}
+
+		var step2 = document.createElement('form');
+		step2.className = 'mwd-otp-step';
+		step2.hidden = true;
+
+		var sentHint = document.createElement('p');
+		sentHint.className = 'mwd-empty-desc';
+		step2.appendChild(sentHint);
+
+		var codeInput = document.createElement('input');
+		codeInput.type = 'text';
+		codeInput.inputMode = 'numeric';
+		codeInput.maxLength = 6;
+		codeInput.autocomplete = 'one-time-code';
+		codeInput.className = 'mwd-unlock-input mwd-otp-code-input';
+		codeInput.placeholder = strings.otpCodePlaceholder || '000000';
+		codeInput.required = true;
+		step2.appendChild(codeInput);
+
+		var resendBtn = document.createElement('button');
+		resendBtn.type = 'button';
+		resendBtn.className = 'mwd-otp-resend';
+		resendBtn.textContent = strings.otpResendBtn || 'Resend code';
+		step2.appendChild(resendBtn);
+
+		var errMsg = document.createElement('p');
+		errMsg.className = 'mwd-unlock-error';
+		errMsg.hidden = true;
+
+		shell.body.appendChild(step1);
+		shell.body.appendChild(step2);
+		shell.body.appendChild(errMsg);
+
+		var cancelBtn = document.createElement('button');
+		cancelBtn.type = 'button';
+		cancelBtn.className = 'mwd-preview-btn';
+		cancelBtn.textContent = strings.close || 'Close';
+		cancelBtn.addEventListener('click', closeModal);
+
+		var sendBtn = document.createElement('button');
+		sendBtn.type = 'button';
+		sendBtn.className = 'mwd-download-btn mwd-otp-btn';
+		sendBtn.textContent = strings.otpSendBtn || 'Send Code by Email';
+
+		var verifyBtn = document.createElement('button');
+		verifyBtn.type = 'button';
+		verifyBtn.className = 'mwd-download-btn mwd-otp-btn';
+		verifyBtn.textContent = strings.otpVerifyBtn || 'Verify & Download';
+		verifyBtn.hidden = true;
+
+		shell.footer.appendChild(cancelBtn);
+		shell.footer.appendChild(sendBtn);
+		shell.footer.appendChild(verifyBtn);
+
+		function requestOtp() {
+			if (!config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			errMsg.hidden = true;
+			sendBtn.disabled = true;
+			resendBtn.disabled = true;
+			sendBtn.textContent = strings.otpSending || 'Sending code...';
+
+			var body = new URLSearchParams();
+			body.append('action', 'mwdownloads_request_otp');
+			body.append('nonce', config.nonce);
+			body.append('post_id', String(postId));
+
+			fetch(config.ajaxUrl, {
+				method: 'POST',
+				body: body
+			})
+				.then(function (r) {
+					return r.json().then(function (json) {
+						return { ok: r.ok, json: json };
+					});
+				})
+				.then(function (res) {
+					sendBtn.disabled = false;
+					resendBtn.disabled = false;
+					sendBtn.textContent = strings.otpSendBtn || 'Send Code by Email';
+
+					if (!res.ok || !res.json || !res.json.success || !res.json.data) {
+						errMsg.textContent = (res.json && res.json.data && res.json.data.message) || strings.error || 'Error';
+						errMsg.hidden = false;
+						return;
+					}
+
+					challengeToken = res.json.data.challenge || '';
+					var targetEmail = res.json.data.masked_email || maskedEmail || '';
+					sentHint.textContent = (strings.otpSentHint || 'Enter the 6-digit code sent to %s:').replace('%s', targetEmail);
+					step1.hidden = true;
+					step2.hidden = false;
+					sendBtn.hidden = true;
+					verifyBtn.hidden = false;
+					setTimeout(function () { codeInput.focus(); }, 30);
+				})
+				.catch(function () {
+					sendBtn.disabled = false;
+					resendBtn.disabled = false;
+					sendBtn.textContent = strings.otpSendBtn || 'Send Code by Email';
+					errMsg.textContent = strings.error || 'Error';
+					errMsg.hidden = false;
+				});
+		}
+
+		function verifyOtpSubmit(event) {
+			if (event) {
+				event.preventDefault();
+			}
+			var code = codeInput.value.replace(/\s+/g, '');
+			if (!code || !challengeToken || !config.ajaxUrl || !config.nonce) {
+				codeInput.focus();
+				return;
+			}
+
+			errMsg.hidden = true;
+			verifyBtn.disabled = true;
+
+			var body = new URLSearchParams();
+			body.append('action', 'mwdownloads_verify_otp');
+			body.append('nonce', config.nonce);
+			body.append('post_id', String(postId));
+			body.append('challenge', challengeToken);
+			body.append('otp_code', code);
+
+			fetch(config.ajaxUrl, {
+				method: 'POST',
+				body: body
+			})
+				.then(function (r) {
+					return r.json().then(function (json) {
+						return { ok: r.ok, json: json };
+					});
+				})
+				.then(function (res) {
+					verifyBtn.disabled = false;
+					if (!res.ok || !res.json || !res.json.success || !res.json.data || !res.json.data.url) {
+						errMsg.textContent = (res.json && res.json.data && res.json.data.message) || strings.error || 'Error';
+						errMsg.hidden = false;
+						codeInput.focus();
+						return;
+					}
+					closeModal();
+					triggerBrowserDownload(res.json.data.url, res.json.data.filename);
+				})
+				.catch(function () {
+					verifyBtn.disabled = false;
+					errMsg.textContent = strings.error || 'Error';
+					errMsg.hidden = false;
+				});
+		}
+
+		sendBtn.addEventListener('click', requestOtp);
+		resendBtn.addEventListener('click', requestOtp);
+		step2.addEventListener('submit', verifyOtpSubmit);
+		verifyBtn.addEventListener('click', verifyOtpSubmit);
 	}
 
 	function renderSkeleton(container) {
@@ -444,7 +638,28 @@
 		var actions = document.createElement('div');
 		actions.className = 'mwd-card-actions';
 
-		if (item.locked) {
+		if (item.protection === 'login') {
+			var loginLink = document.createElement('a');
+			loginLink.className = 'mwd-download-btn mwd-lock-btn';
+			loginLink.href = item.login_url || '#';
+			loginLink.appendChild(lockIconSvg());
+			var loginSpan = document.createElement('span');
+			loginSpan.textContent = strings.loginToDownload || 'Log in to Download';
+			loginLink.appendChild(loginSpan);
+			actions.appendChild(loginLink);
+		} else if (item.protection === 'otp') {
+			var otpBtn = document.createElement('button');
+			otpBtn.type = 'button';
+			otpBtn.className = 'mwd-download-btn mwd-otp-btn';
+			otpBtn.appendChild(mailIconSvg());
+			var otpSpan = document.createElement('span');
+			otpSpan.textContent = strings.otpButton || 'Verify Email & Download';
+			otpBtn.appendChild(otpSpan);
+			otpBtn.addEventListener('click', function () {
+				openOtpModal(item.id, item.title, item.masked_email || '');
+			});
+			actions.appendChild(otpBtn);
+		} else if (item.locked || item.protection === 'pin') {
 			var lockBtn = document.createElement('button');
 			lockBtn.type = 'button';
 			lockBtn.className = 'mwd-download-btn mwd-lock-btn';
@@ -457,7 +672,7 @@
 			});
 			actions.appendChild(lockBtn);
 		} else {
-			if (item.previewable && item.url) {
+			if (item.previewable && (item.preview_url || item.url)) {
 				var prevBtn = document.createElement('button');
 				prevBtn.type = 'button';
 				prevBtn.className = 'mwd-preview-btn';
@@ -482,9 +697,11 @@
 			btnLabel.textContent = strings.download || 'Download';
 			link.appendChild(btnLabel);
 
-			link.addEventListener('click', function () {
-				trackDownload(item.id);
-			});
+			if (!item.proxied) {
+				link.addEventListener('click', function () {
+					trackDownload(item.id);
+				});
+			}
 
 			actions.appendChild(link);
 		}
@@ -777,32 +994,57 @@
 			}
 			box.appendChild(details);
 
-			if (data.locked) {
-				var unlockBtn = document.createElement('button');
-				unlockBtn.type = 'button';
-				unlockBtn.className = 'mwd-download-btn mwd-lock-btn';
-				unlockBtn.appendChild(lockIconSvg());
-				var lockSpan = document.createElement('span');
-				lockSpan.textContent = strings.unlock || 'Unlock & Download';
-				unlockBtn.appendChild(lockSpan);
-				unlockBtn.addEventListener('click', function () {
-					openUnlockModal(data.id, data.title);
-				});
-				box.appendChild(unlockBtn);
-			} else if (data.url && !isExpired) {
-				var dl = document.createElement('a');
-				dl.className = 'mwd-download-btn';
-				dl.href = data.url;
-				dl.setAttribute('download', '');
-				dl.setAttribute('rel', 'noopener noreferrer');
-				dl.appendChild(downloadIconSvg());
-				var dlSpan = document.createElement('span');
-				dlSpan.textContent = strings.download || 'Download';
-				dl.appendChild(dlSpan);
-				dl.addEventListener('click', function () {
-					trackDownload(data.id);
-				});
-				box.appendChild(dl);
+			if (!isExpired) {
+				if (data.protection === 'login') {
+					var loginLink = document.createElement('a');
+					loginLink.className = 'mwd-download-btn mwd-lock-btn';
+					loginLink.href = data.login_url || '#';
+					loginLink.appendChild(lockIconSvg());
+					var lSpan = document.createElement('span');
+					lSpan.textContent = strings.loginToDownload || 'Log in to Download';
+					loginLink.appendChild(lSpan);
+					box.appendChild(loginLink);
+				} else if (data.protection === 'otp') {
+					var otpBtn = document.createElement('button');
+					otpBtn.type = 'button';
+					otpBtn.className = 'mwd-download-btn mwd-otp-btn';
+					otpBtn.appendChild(mailIconSvg());
+					var oSpan = document.createElement('span');
+					oSpan.textContent = strings.otpButton || 'Verify Email & Download';
+					otpBtn.appendChild(oSpan);
+					otpBtn.addEventListener('click', function () {
+						openOtpModal(data.id, data.title, data.masked_email || '');
+					});
+					box.appendChild(otpBtn);
+				} else if (data.locked) {
+					var unlockBtn = document.createElement('button');
+					unlockBtn.type = 'button';
+					unlockBtn.className = 'mwd-download-btn mwd-lock-btn';
+					unlockBtn.appendChild(lockIconSvg());
+					var lockSpan = document.createElement('span');
+					lockSpan.textContent = strings.unlock || 'Unlock & Download';
+					unlockBtn.appendChild(lockSpan);
+					unlockBtn.addEventListener('click', function () {
+						openUnlockModal(data.id, data.title);
+					});
+					box.appendChild(unlockBtn);
+				} else if (data.url) {
+					var dl = document.createElement('a');
+					dl.className = 'mwd-download-btn';
+					dl.href = data.url;
+					dl.setAttribute('download', '');
+					dl.setAttribute('rel', 'noopener noreferrer');
+					dl.appendChild(downloadIconSvg());
+					var dlSpan = document.createElement('span');
+					dlSpan.textContent = strings.download || 'Download';
+					dl.appendChild(dlSpan);
+					if (!data.proxied) {
+						dl.addEventListener('click', function () {
+							trackDownload(data.id);
+						});
+					}
+					box.appendChild(dl);
+				}
 			}
 
 			output.appendChild(box);
@@ -869,7 +1111,8 @@
 				openPreviewModal({
 					url: btn.getAttribute('data-mwd-preview-url'),
 					extension: btn.getAttribute('data-mwd-preview-ext'),
-					title: btn.getAttribute('data-mwd-preview-title')
+					title: btn.getAttribute('data-mwd-preview-title'),
+					proxied: true
 				});
 			});
 		});
@@ -878,6 +1121,17 @@
 			btn.addEventListener('click', function () {
 				var postId = parseInt(btn.getAttribute('data-mwd-unlock-id') || '0', 10);
 				openUnlockModal(postId, btn.getAttribute('data-mwd-unlock-title') || '');
+			});
+		});
+
+		document.querySelectorAll('[data-mwd-otp-id]').forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var postId = parseInt(btn.getAttribute('data-mwd-otp-id') || '0', 10);
+				openOtpModal(
+					postId,
+					btn.getAttribute('data-mwd-otp-title') || '',
+					btn.getAttribute('data-mwd-otp-email') || ''
+				);
 			});
 		});
 	});

@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       MWDownloads
  * Plugin URI:        https://wordpress.org/plugins/mwdownloads/
- * Description:       Upload and manage downloadable files and certificates with a fast, modern AJAX search, bulk upload, and certificate verification.
- * Version:           2.1.1
+ * Description:       Upload and manage downloadable files and certificates with private vault storage, email OTP verification, AJAX search, and bulk upload.
+ * Version:           2.2.0
  * Requires at least: 6.4
  * Tested up to:      7.2
  * Requires PHP:      7.4
@@ -21,12 +21,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MWDOWNLOADS_VERSION', '2.1.1' );
+define( 'MWDOWNLOADS_VERSION', '2.2.0' );
 define( 'MWDOWNLOADS_FILE', __FILE__ );
 define( 'MWDOWNLOADS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MWDOWNLOADS_URL', plugin_dir_url( __FILE__ ) );
 
 require_once MWDOWNLOADS_DIR . 'includes/class-mwdownloads-settings.php';
+require_once MWDOWNLOADS_DIR . 'includes/class-mwdownloads-security.php';
 require_once MWDOWNLOADS_DIR . 'includes/class-mwdownloads-cpt.php';
 require_once MWDOWNLOADS_DIR . 'includes/class-mwdownloads-metabox.php';
 require_once MWDOWNLOADS_DIR . 'includes/class-mwdownloads-bulk.php';
@@ -40,6 +41,7 @@ function mwdownloads_bootstrap() {
 	load_plugin_textdomain( 'mwdownloads', false, dirname( plugin_basename( MWDOWNLOADS_FILE ) ) . '/languages' );
 
 	( new MWDownloads_Settings() )->register();
+	( new MWDownloads_Security() )->register();
 	( new MWDownloads_CPT() )->register();
 	( new MWDownloads_Metabox() )->register();
 	( new MWDownloads_Bulk() )->register();
@@ -60,9 +62,10 @@ function mwdownloads_maybe_flush_rewrites() {
 add_action( 'init', 'mwdownloads_maybe_flush_rewrites', 20 );
 
 /**
- * Flush rewrite rules on plugin activation after registering the CPT.
+ * Flush rewrite rules and ensure protected vault directory on activation.
  */
 function mwdownloads_activate() {
+	MWDownloads_Security::ensure_vault_dir();
 	$cpt = new MWDownloads_CPT();
 	$cpt->register_post_type();
 	flush_rewrite_rules();

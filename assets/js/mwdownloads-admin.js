@@ -163,6 +163,8 @@
 		var publishBtn = document.getElementById('mwd-bulk-publish-btn');
 		var clearBtn = document.getElementById('mwd-bulk-clear-btn');
 		var extractCheck = document.getElementById('mwd-bulk-extract-id');
+		var otpCheck = document.getElementById('mwd-bulk-require-otp');
+		var vaultCheck = document.getElementById('mwd-bulk-private-vault');
 		var categorySelect = document.getElementById('mwd-bulk-category');
 		var expiresInput = document.getElementById('mwd-bulk-expires');
 		var passcodeInput = document.getElementById('mwd-bulk-passcode');
@@ -206,6 +208,18 @@
 				});
 				tdDoc.appendChild(docInp);
 				tr.appendChild(tdDoc);
+
+				var tdEmail = document.createElement('td');
+				var emailInp = document.createElement('input');
+				emailInp.type = 'email';
+				emailInp.placeholder = 'email@example.com';
+				emailInp.value = item.email || '';
+				emailInp.disabled = item.status === 'done';
+				emailInp.addEventListener('input', function () {
+					item.email = emailInp.value;
+				});
+				tdEmail.appendChild(emailInp);
+				tr.appendChild(tdEmail);
 
 				var tdStatus = document.createElement('td');
 				var badge = document.createElement('span');
@@ -256,6 +270,7 @@
 					filename: file.name,
 					title: parsed.title,
 					docId: parsed.docId,
+					email: '',
 					status: 'pending',
 					statusText: config.statusPending || 'Ready',
 					verifyCode: '',
@@ -318,6 +333,7 @@
 								filename: att.filename || att.title,
 								title: parsed.title,
 								docId: parsed.docId,
+								email: '',
 								status: 'pending',
 								statusText: config.statusPending || 'Ready',
 								verifyCode: '',
@@ -372,6 +388,9 @@
 				body.append('attachment_id', String(attId));
 				body.append('title', item.title);
 				body.append('doc_id', item.docId);
+				body.append('recipient_email', item.email || '');
+				body.append('require_otp', otpCheck && otpCheck.checked ? '1' : '0');
+				body.append('store_in_vault', vaultCheck && vaultCheck.checked ? '1' : '0');
 				body.append('category', categorySelect ? categorySelect.value : '0');
 				body.append('expires_at', expiresInput ? expiresInput.value : '');
 				body.append('passcode', passcodeInput ? passcodeInput.value : '');

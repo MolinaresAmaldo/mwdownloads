@@ -583,15 +583,46 @@ class MWDownloads_Search {
 			$query_args['meta_query'] = $meta_clauses;
 		}
 
+		if ( is_user_logged_in() && ! current_user_can( 'edit_others_posts' ) ) {
+			$owner_clause = array(
+				'relation' => 'OR',
+				array(
+					'key'     => '_mwdownloads_owner_user_id',
+					'compare' => 'NOT EXISTS',
+				),
+				array(
+					'key'     => '_mwdownloads_owner_user_id',
+					'value'   => array( '', '0', (string) get_current_user_id() ),
+					'compare' => 'IN',
+				),
+			);
+			if ( ! empty( $query_args['meta_query'] ) ) {
+				$query_args['meta_query'] = array(
+					'relation' => 'AND',
+					$query_args['meta_query'],
+					$owner_clause,
+				);
+			} else {
+				$query_args['meta_query'] = $owner_clause;
+			}
+		}
+
 		$download_query = new WP_Query( $query_args );
 		$items          = array();
+		$proxy_enabled  = (bool) MWDownloads_Settings::get( 'proxy_downloads' );
 
 		while ( $download_query->have_posts() ) {
 			$download_query->the_post();
-			$post_id = get_the_ID();
-			$file    = MWDownloads_Metabox::get_file_data( $post_id );
+			$post_id  = get_the_ID();
+			$file     = MWDownloads_Metabox::get_file_data( $post_id );
+			$has_file = ! empty( $file ) && ( ! empty( $file['url'] ) || ! empty( $file['in_vault'] ) );
 
-			if ( empty( $file ) || empty( $file['url'] ) ) {
+			if ( ! $has_file ) {
+				continue;
+			}
+
+			$owner_id = MWDownloads_Metabox::get_owner_user_id( $post_id );
+			if ( $owner_id > 0 && is_user_logged_in() && get_current_user_id() !== $owner_id && ! current_user_can( 'edit_others_posts' ) ) {
 				continue;
 			}
 
@@ -603,26 +634,54 @@ class MWDownloads_Search {
 				}
 			}
 
-			$is_locked  = MWDownloads_Metabox::is_locked( $post_id );
-			$is_expired = MWDownloads_Metabox::is_expired( $post_id );
-			$ext_lower  = strtolower( (string) $file['extension'] );
+			$is_expired   = MWDownloads_Metabox::is_expired( $post_id );
+			$needs_login  = $owner_id > 0 && ! is_user_logged_in();
+			$requires_otp = ! $needs_login && MWDownloads_Metabox::requires_otp( $post_id );
+			$is_pin       = ! $needs_login && ! $requires_otp && MWDownloads_Metabox::is_locked( $post_id );
+
+			$protection = 'none';
+			if ( $needs_login ) {
+				$protection = 'login';
+			} elseif ( $requires_otp ) {
+				$protection = 'otp';
+			} elseif ( $is_pin ) {
+				$protection = 'pin';
+			}
+
+			$is_locked   = 'none' !== $protection;
+			$use_proxy   = ! empty( $file['in_vault'] ) || $proxy_enabled;
+			$ext_lower   = strtolower( (string) $file['extension'] );
 			$previewable = ! $is_locked && ! $is_expired && $allow_prev && in_array( $ext_lower, array( 'pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif' ), true );
 
+			$download_url = '';
+			$preview_url  = '';
+			if ( ! $is_locked ) {
+				$download_url = $use_proxy ? MWDownloads_Security::build_download_url( $post_id, 'attachment', 900 ) : esc_url_raw( $file['url'] );
+				if ( $previewable ) {
+					$preview_url = $use_proxy ? MWDownloads_Security::build_download_url( $post_id, 'inline', 900 ) : esc_url_raw( $file['url'] );
+				}
+			}
+
 			$items[] = array(
-				'id'          => $post_id,
-				'title'       => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
-				'file_title'  => $file['title'],
-				'filename'    => $file['filename'],
-				'extension'   => $file['extension'],
-				'size'        => $file['size'],
-				'url'         => $is_locked ? '' : esc_url_raw( $file['url'] ),
-				'locked'      => $is_locked,
-				'expired'     => $is_expired,
-				'previewable' => $previewable,
-				'doc_id'      => MWDownloads_Metabox::get_doc_id( $post_id ),
-				'verify_code' => MWDownloads_Metabox::get_verify_code( $post_id ),
-				'categories'  => $categories,
-				'date'        => get_the_date( '', $post_id ),
+				'id'           => $post_id,
+				'title'        => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
+				'file_title'   => $file['title'],
+				'filename'     => $file['filename'],
+				'extension'    => $file['extension'],
+				'size'         => $file['size'],
+				'url'          => $download_url,
+				'preview_url'  => $preview_url,
+				'proxied'      => $use_proxy,
+				'locked'       => $is_locked,
+				'protection'   => $protection,
+				'masked_email' => 'otp' === $protection ? MWDownloads_Security::mask_email( MWDownloads_Metabox::get_recipient_email( $post_id ) ) : '',
+				'login_url'    => 'login' === $protection ? wp_login_url( wp_get_referer() ? wp_get_referer() : (string) get_post_type_archive_link( 'download' ) ) : '',
+				'expired'      => $is_expired,
+				'previewable'  => $previewable,
+				'doc_id'       => MWDownloads_Metabox::get_doc_id( $post_id ),
+				'verify_code'  => MWDownloads_Metabox::get_verify_code( $post_id ),
+				'categories'   => $categories,
+				'date'         => get_the_date( '', $post_id ),
 			);
 		}
 
@@ -655,18 +714,32 @@ class MWDownloads_Search {
 			wp_send_json_error( array( 'message' => __( 'This download has expired.', 'mwdownloads' ) ), 403 );
 		}
 
+		if ( MWDownloads_Metabox::requires_otp( $post_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Email verification is required for this file.', 'mwdownloads' ) ), 403 );
+		}
+
+		$owner_id = MWDownloads_Metabox::get_owner_user_id( $post_id );
+		if ( $owner_id > 0 && get_current_user_id() !== $owner_id && ! current_user_can( 'edit_others_posts' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Please log in with the authorized account.', 'mwdownloads' ) ), 403 );
+		}
+
 		if ( MWDownloads_Metabox::is_locked( $post_id ) && ! MWDownloads_Metabox::verify_passcode( $post_id, $passcode ) ) {
 			wp_send_json_error( array( 'message' => __( 'Incorrect PIN or password.', 'mwdownloads' ) ), 403 );
 		}
 
-		$file = MWDownloads_Metabox::get_file_data( $post_id );
-		if ( empty( $file ) || empty( $file['url'] ) ) {
+		$file     = MWDownloads_Metabox::get_file_data( $post_id );
+		$has_file = ! empty( $file ) && ( ! empty( $file['url'] ) || ! empty( $file['in_vault'] ) );
+		if ( ! $has_file ) {
 			wp_send_json_error( array( 'message' => __( 'No file attached.', 'mwdownloads' ) ), 404 );
 		}
 
+		$use_proxy = ! empty( $file['in_vault'] ) || (bool) MWDownloads_Settings::get( 'proxy_downloads' );
+		$dl_url    = $use_proxy ? MWDownloads_Security::build_download_url( $post_id, 'attachment', 900 ) : esc_url_raw( $file['url'] );
+
 		wp_send_json_success(
 			array(
-				'url'       => esc_url_raw( $file['url'] ),
+				'url'       => $dl_url,
+				'proxied'   => $use_proxy,
 				'filename'  => $file['filename'],
 				'extension' => $file['extension'],
 			)
@@ -704,10 +777,30 @@ class MWDownloads_Search {
 			wp_send_json_success( array( 'status' => 'not_found' ) );
 		}
 
-		$post_id    = (int) $matches[0]->ID;
-		$is_expired = MWDownloads_Metabox::is_expired( $post_id );
-		$is_locked  = MWDownloads_Metabox::is_locked( $post_id );
-		$file       = MWDownloads_Metabox::get_file_data( $post_id );
+		$post_id      = (int) $matches[0]->ID;
+		$is_expired   = MWDownloads_Metabox::is_expired( $post_id );
+		$owner_id     = MWDownloads_Metabox::get_owner_user_id( $post_id );
+		$needs_login  = $owner_id > 0 && get_current_user_id() !== $owner_id && ! current_user_can( 'edit_others_posts' );
+		$requires_otp = ! $needs_login && MWDownloads_Metabox::requires_otp( $post_id );
+		$is_pin       = ! $needs_login && ! $requires_otp && MWDownloads_Metabox::is_locked( $post_id );
+		$is_locked    = $needs_login || $requires_otp || $is_pin;
+		$file         = MWDownloads_Metabox::get_file_data( $post_id );
+		$has_file     = ! empty( $file ) && ( ! empty( $file['url'] ) || ! empty( $file['in_vault'] ) );
+
+		$protection = 'none';
+		if ( $needs_login ) {
+			$protection = 'login';
+		} elseif ( $requires_otp ) {
+			$protection = 'otp';
+		} elseif ( $is_pin ) {
+			$protection = 'pin';
+		}
+
+		$use_proxy    = ! empty( $file['in_vault'] ) || (bool) MWDownloads_Settings::get( 'proxy_downloads' );
+		$download_url = '';
+		if ( ! $is_locked && ! $is_expired && $has_file ) {
+			$download_url = $use_proxy ? MWDownloads_Security::build_download_url( $post_id, 'attachment', 900 ) : esc_url_raw( $file['url'] );
+		}
 
 		$terms      = get_the_terms( $post_id, 'category' );
 		$categories = array();
@@ -719,16 +812,20 @@ class MWDownloads_Search {
 
 		wp_send_json_success(
 			array(
-				'status'      => $is_expired ? 'expired' : 'valid',
-				'id'          => $post_id,
-				'title'       => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
-				'doc_id'      => MWDownloads_Metabox::get_doc_id( $post_id ),
-				'verify_code' => MWDownloads_Metabox::get_verify_code( $post_id ),
-				'date'        => get_the_date( '', $post_id ),
-				'expires_at'  => MWDownloads_Metabox::get_expires_at( $post_id ),
-				'categories'  => $categories,
-				'locked'      => $is_locked,
-				'url'         => ( ! $is_locked && ! $is_expired && ! empty( $file['url'] ) ) ? esc_url_raw( $file['url'] ) : '',
+				'status'       => $is_expired ? 'expired' : 'valid',
+				'id'           => $post_id,
+				'title'        => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ),
+				'doc_id'       => MWDownloads_Metabox::get_doc_id( $post_id ),
+				'verify_code'  => MWDownloads_Metabox::get_verify_code( $post_id ),
+				'date'         => get_the_date( '', $post_id ),
+				'expires_at'   => MWDownloads_Metabox::get_expires_at( $post_id ),
+				'categories'   => $categories,
+				'locked'       => $is_locked,
+				'protection'   => $protection,
+				'masked_email' => 'otp' === $protection ? MWDownloads_Security::mask_email( MWDownloads_Metabox::get_recipient_email( $post_id ) ) : '',
+				'login_url'    => 'login' === $protection ? wp_login_url( wp_get_referer() ? wp_get_referer() : (string) get_post_type_archive_link( 'download' ) ) : '',
+				'proxied'      => $use_proxy,
+				'url'          => $download_url,
 			)
 		);
 	}

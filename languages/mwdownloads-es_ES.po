@@ -3,10 +3,10 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: MWDownloads 2.1.0\n"
+"Project-Id-Version: MWDownloads 2.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mwdownloads/\n"
-"POT-Creation-Date: 2026-12-09 17:30+0000\n"
-"PO-Revision-Date: 2026-12-09 17:30-0300\n"
+"POT-Creation-Date: 2026-12-10 07:25+0000\n"
+"PO-Revision-Date: 2026-12-10 07:25-0300\n"
 "Last-Translator: Amaldo Molinares\n"
 "Language-Team: Spanish\n"
 "Language: es_ES\n"
@@ -537,3 +537,147 @@ msgstr "No se recibió ningún archivo."
 
 msgid "Invalid attachment."
 msgstr "Archivo adjunto no válido."
+
+msgid "Attached File & Certificate Security"
+msgstr "Archivo adjunto y seguridad del certificado"
+
+msgid "Private Vault"
+msgstr "Bóveda privada"
+
+msgid "Vault"
+msgstr "Bóveda"
+
+msgid "OTP"
+msgstr "OTP"
+
+msgid "Owner"
+msgstr "Propietario"
+
+msgid "Protect in Private Vault"
+msgstr "Proteger en Bóveda Privada"
+
+msgid "Move file out of public Media Library into blocked storage (accessible only via signed links)."
+msgstr "Mueve el archivo fuera de la biblioteca pública hacia almacenamiento bloqueado (accesible solo mediante enlaces firmados)."
+
+msgid "Recipient Email (for OTP)"
+msgstr "Correo del titular (para OTP)"
+
+msgid "recipient@example.com"
+msgstr "titular@ejemplo.com"
+
+msgid "Require 6-digit Email OTP verification before download"
+msgstr "Exigir verificación por código OTP de 6 dígitos al correo antes de descargar"
+
+msgid "WordPress User Owner (Optional)"
+msgstr "Usuario propietario en WordPress (opcional)"
+
+msgid "Anyone (no user restriction)"
+msgstr "Cualquiera (sin restricción de usuario)"
+
+msgid "If set, only this logged-in user can view and download the file."
+msgstr "Si se define, solo este usuario con sesión iniciada podrá ver y descargar el archivo."
+
+msgid "Private Vault & Access Control"
+msgstr "Bóveda privada y control de acceso"
+
+msgid "Store new uploads in Private Vault by default (blocks direct URL access)"
+msgstr "Guardar nuevas subidas en Bóveda Privada por defecto (bloquea URL directa)"
+
+msgid "Vault .htaccess active"
+msgstr ".htaccess de bóveda activo"
+
+msgid "Vault initializes on first upload"
+msgstr "La bóveda se inicializa al subir el primer archivo"
+
+msgid "Serve downloads via signed, expiring temporary links (15 min)"
+msgstr "Entregar descargas mediante enlaces temporales firmados (15 min)"
+
+msgid "Email OTP validity (minutes):"
+msgstr "Validez del código OTP por correo (minutos):"
+
+msgid "Upload multiple files at once or pick from the Media Library, edit titles/IDs/emails, and publish all downloads with automatic verification codes."
+msgstr "Sube múltiples archivos a la vez o selecciónalos desde la biblioteca, edita títulos/IDs/correos y publícalos todos con códigos automáticos."
+
+msgid "Require Email OTP for items with an email"
+msgstr "Exigir código OTP por correo para elementos con email"
+
+msgid "Store uploaded files in Private Vault"
+msgstr "Guardar archivos subidos en la Bóveda Privada"
+
+msgid "Recipient Email"
+msgstr "Correo del titular"
+
+msgid "Verify Email & Download"
+msgstr "Verificar correo y descargar"
+
+msgid "Email Verification Required"
+msgstr "Verificación de correo requerida"
+
+msgid "To protect your privacy, we will send a 6-digit verification code to the registered email:"
+msgstr "Para proteger tu privacidad, enviaremos un código de verificación de 6 dígitos al correo registrado:"
+
+msgid "Send Code by Email"
+msgstr "Enviar código por correo"
+
+msgid "Sending code..."
+msgstr "Enviando código..."
+
+msgid "Enter the 6-digit code sent to %s:"
+msgstr "Ingresa el código de 6 dígitos enviado a %s:"
+
+msgid "000000"
+msgstr "000000"
+
+msgid "Verify & Download"
+msgstr "Verificar y descargar"
+
+msgid "Resend code"
+msgstr "Reenviar código"
+
+msgid "Log in to Download"
+msgstr "Iniciar sesión para descargar"
+
+msgid "This file is private and belongs to another account."
+msgstr "Este archivo es privado y pertenece a otra cuenta."
+
+msgid "This download link has expired or is invalid."
+msgstr "Este enlace de descarga ha expirado o no es válido."
+
+msgid "Download not available."
+msgstr "Descarga no disponible."
+
+msgid "You do not have permission to access this private file."
+msgstr "No tienes permiso para acceder a este archivo privado."
+
+msgid "File not found on server."
+msgstr "Archivo no encontrado en el servidor."
+
+msgid "No valid recipient email is configured for this download."
+msgstr "No hay un correo válido configurado para esta descarga."
+
+msgid "Please wait a minute before requesting another code."
+msgstr "Por favor espera un minuto antes de solicitar otro código."
+
+msgid "Too many code requests. Please try again later."
+msgstr "Demasiadas solicitudes de código. Inténtalo más tarde."
+
+msgid "[%2$s] Your download verification code: %1$s"
+msgstr "[%2$s] Tu código de verificación de descarga: %1$s"
+
+msgid "Please enter the 6-digit verification code."
+msgstr "Por favor ingresa el código de verificación de 6 dígitos."
+
+msgid "The verification code has expired. Please request a new one."
+msgstr "El código de verificación ha expirado. Solicita uno nuevo."
+
+msgid "Too many incorrect attempts. Please request a new code."
+msgstr "Demasiados intentos incorrectos. Solicita un código nuevo."
+
+msgid "Invalid verification code. Please check your email and try again."
+msgstr "Código de verificación incorrecto. Revisa tu correo e inténtalo de nuevo."
+
+msgid "Email verification is required for this file."
+msgstr "Este archivo requiere verificación por correo electrónico."
+
+msgid "Please log in with the authorized account."
+msgstr "Inicia sesión con la cuenta autorizada."

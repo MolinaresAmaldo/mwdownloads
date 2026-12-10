@@ -40,6 +40,9 @@ class MWDownloads_Settings {
 			'archive_slug'        => 'download',
 			'exclude_from_search' => true,
 			'show_in_rest'        => false,
+			'private_vault'       => false,
+			'proxy_downloads'     => true,
+			'otp_ttl_minutes'     => 15,
 		);
 	}
 
@@ -115,6 +118,8 @@ class MWDownloads_Settings {
 			$slug = 'download';
 		}
 
+		$otp_ttl = isset( $input['otp_ttl_minutes'] ) ? max( 5, min( 60, absint( wp_unslash( $input['otp_ttl_minutes'] ) ) ) ) : 15;
+
 		$clean = array(
 			'primary_color'       => $color,
 			'search_mode'         => $search_mode,
@@ -124,7 +129,14 @@ class MWDownloads_Settings {
 			'archive_slug'        => $slug,
 			'exclude_from_search' => ! empty( $input['exclude_from_search'] ),
 			'show_in_rest'        => ! empty( $input['show_in_rest'] ),
+			'private_vault'       => ! empty( $input['private_vault'] ),
+			'proxy_downloads'     => ! empty( $input['proxy_downloads'] ),
+			'otp_ttl_minutes'     => $otp_ttl,
 		);
+
+		if ( ! empty( $clean['private_vault'] ) ) {
+			MWDownloads_Security::ensure_vault_dir();
+		}
 
 		if ( isset( $previous['archive_slug'] ) && $previous['archive_slug'] !== $clean['archive_slug'] ) {
 			set_transient( 'mwdownloads_flush_rewrites', 1, 60 );
@@ -339,6 +351,38 @@ class MWDownloads_Settings {
 								</td>
 							</tr>
 							<tr>
+								<th scope="row"><?php esc_html_e( 'Private Vault & Access Control', 'mwdownloads' ); ?></th>
+								<td>
+									<?php $vault_ready = MWDownloads_Security::is_vault_protected(); ?>
+									<fieldset>
+										<label>
+											<input type="checkbox" name="<?php echo esc_attr( self::OPTION_KEY ); ?>[private_vault]" value="1" <?php checked( ! empty( $settings['private_vault'] ) ); ?> />
+											<?php esc_html_e( 'Store new uploads in Private Vault by default (blocks direct URL access)', 'mwdownloads' ); ?>
+										</label>
+										<span class="mwd-badge-vault">
+											<?php echo $vault_ready ? esc_html__( 'Vault .htaccess active', 'mwdownloads' ) : esc_html__( 'Vault initializes on first upload', 'mwdownloads' ); ?>
+										</span>
+										<br />
+										<label>
+											<input type="checkbox" name="<?php echo esc_attr( self::OPTION_KEY ); ?>[proxy_downloads]" value="1" <?php checked( ! empty( $settings['proxy_downloads'] ) ); ?> />
+											<?php esc_html_e( 'Serve downloads via signed, expiring temporary links (15 min)', 'mwdownloads' ); ?>
+										</label><br />
+										<label for="mwd-otp-ttl">
+											<?php esc_html_e( 'Email OTP validity (minutes):', 'mwdownloads' ); ?>
+											<input
+												type="number"
+												id="mwd-otp-ttl"
+												min="5"
+												max="60"
+												style="width:72px;"
+												name="<?php echo esc_attr( self::OPTION_KEY ); ?>[otp_ttl_minutes]"
+												value="<?php echo esc_attr( (string) $settings['otp_ttl_minutes'] ); ?>"
+											/>
+										</label>
+									</fieldset>
+								</td>
+							</tr>
+							<tr>
 								<th scope="row">
 									<label for="mwd-archive-slug"><?php esc_html_e( 'Archive URL Slug', 'mwdownloads' ); ?></label>
 								</th>
@@ -429,7 +473,7 @@ class MWDownloads_Settings {
 
 		fputcsv(
 			$output,
-			array( 'ID', 'Title', 'Status', 'Document ID', 'Verification Code', 'File', 'Size', 'Categories', 'Downloads', 'Expires At', 'Locked', 'Published Date' )
+			array( 'ID', 'Title', 'Status', 'Document ID', 'Verification Code', 'File', 'Size', 'Categories', 'Downloads', 'Expires At', 'Locked', 'Recipient Email', 'OTP Required', 'Owner User ID', 'Private Vault', 'Published Date' )
 		);
 
 		foreach ( $ids as $post_id ) {
@@ -454,6 +498,10 @@ class MWDownloads_Settings {
 				(int) get_post_meta( $post_id, '_mwdownloads_count', true ),
 				self::csv_safe( MWDownloads_Metabox::get_expires_at( $post_id ) ),
 				MWDownloads_Metabox::is_locked( $post_id ) ? 'yes' : 'no',
+				self::csv_safe( MWDownloads_Metabox::get_recipient_email( $post_id ) ),
+				MWDownloads_Metabox::requires_otp( $post_id ) ? 'yes' : 'no',
+				MWDownloads_Metabox::get_owner_user_id( $post_id ),
+				! empty( $file['in_vault'] ) ? 'yes' : 'no',
 				get_the_date( 'Y-m-d', $post_id ),
 			);
 

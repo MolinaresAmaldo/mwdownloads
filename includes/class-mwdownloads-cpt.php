@@ -152,11 +152,14 @@ class MWDownloads_CPT {
 	 */
 	public function column_content( $column, $post_id ) {
 		if ( 'mwdownloads_file' === $column ) {
-			$file      = MWDownloads_Metabox::get_file_data( (int) $post_id );
-			$is_locked = MWDownloads_Metabox::is_locked( (int) $post_id );
-			$expired   = MWDownloads_Metabox::is_expired( (int) $post_id );
+			$file        = MWDownloads_Metabox::get_file_data( (int) $post_id );
+			$is_locked   = MWDownloads_Metabox::is_locked( (int) $post_id );
+			$requires_otp = MWDownloads_Metabox::requires_otp( (int) $post_id );
+			$owner_id    = MWDownloads_Metabox::get_owner_user_id( (int) $post_id );
+			$expired     = MWDownloads_Metabox::is_expired( (int) $post_id );
+			$preview_url = ! empty( $file['admin_preview_url'] ) ? $file['admin_preview_url'] : ( ! empty( $file['url'] ) ? $file['url'] : '' );
 
-			if ( empty( $file ) || empty( $file['url'] ) ) {
+			if ( empty( $file ) || '' === $preview_url ) {
 				printf(
 					'<span class="mwd-badge-missing">%s</span>',
 					esc_html__( 'No file attached', 'mwdownloads' )
@@ -171,11 +174,20 @@ class MWDownloads_CPT {
 			printf( '<span class="mwd-badge-ext">%s</span> ', esc_html( $ext ) );
 			printf(
 				'<a href="%s" target="_blank" rel="noopener noreferrer" class="mwd-badge-file">%s</a>',
-				esc_url( $file['url'] ),
+				esc_url( $preview_url ),
 				esc_html( $name )
 			);
 			if ( ! empty( $file['size'] ) ) {
 				printf( ' <span class="mwd-list-size">(%s)</span>', esc_html( $file['size'] ) );
+			}
+			if ( ! empty( $file['in_vault'] ) ) {
+				printf( ' <span class="mwd-badge-vault">%s</span>', esc_html__( 'Vault', 'mwdownloads' ) );
+			}
+			if ( $requires_otp ) {
+				printf( ' <span class="mwd-badge-otp">%s</span>', esc_html__( 'OTP', 'mwdownloads' ) );
+			}
+			if ( $owner_id > 0 ) {
+				printf( ' <span class="mwd-badge-owner">%s</span>', esc_html__( 'Owner', 'mwdownloads' ) );
 			}
 			if ( $is_locked ) {
 				printf( ' <span class="mwd-badge-locked">%s</span>', esc_html__( 'Locked', 'mwdownloads' ) );

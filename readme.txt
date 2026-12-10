@@ -5,7 +5,7 @@ Tags: downloads, certificates, diplomas, ajax search, files
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.1
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,9 @@ Create a **Download** entry (for example, using the recipient's ID number and fu
 * **Bulk Upload & Batch Import:** Drag-and-drop multiple files or pick multiple items from the Media Library, auto-extract leading ID numbers from filenames, and publish all entries with automatic verification codes.
 * **Certificate Verification (`[mwdownloads_verify]`):** Every download gets a unique verification code (`MWD-YYYY-XXXXXX`) and public verification widget/block (`mwdownloads/verify`) with direct `?mwd_verify=` link support.
 * **PDF & Image Preview Modal:** Built-in lightbox viewer so visitors can inspect certificates or images before downloading.
+* **Private Vault & Signed Links:** Optionally store files inside a protected `mwdownloads-private` vault blocked by `.htaccess` and stream them exclusively through signed, 15-minute HMAC temporary links.
+* **Email OTP Verification:** Require a single-use 6-digit verification code sent to the recipient's email before unlocking or downloading their certificate.
+* **WordPress User Ownership:** Restrict any certificate or document to a specific logged-in WordPress user account.
 * **Access PIN & Expiration Dates:** Optionally protect any download with a hashed PIN/password or schedule an automatic expiration date.
 * **Settings, Analytics & CSV Export:** Track total downloads, top 5 files, customize your brand accent color, choose partial or exact-ID search mode, and export a formula-safe CSV report.
 * **Gutenberg Blocks & Shortcodes:** Use **MWDownloads Search**, **MWDownloads Verify Certificate**, `[search_mwdownload]`, `[mwdownloads]`, or `[mwdownloads_verify]`.
@@ -70,6 +73,13 @@ Yes. Version 2.0.0 automatically reads the legacy `mwdownloads_files` metadata c
 
 == Changelog ==
 
+= 2.2.0 =
+* Added **Private Vault** storage (`wp-content/uploads/mwdownloads-private/` protected by `.htaccess`, `index.php`, and `web.config`) so files cannot be accessed via direct upload URLs.
+* Added **HMAC-Signed Temporary Download Links** (`mwdownloads_serve_file`) with 15-minute expiration, `X-Content-Type-Options: nosniff`, and user binding.
+* Added **Email OTP Verification** (`mwdownloads_request_otp` / `mwdownloads_verify_otp`) with masked email display, 60-second cooldown, rate limiting, and single-use 6-digit codes.
+* Added **WordPress User Ownership** restriction per download (`_mwdownloads_owner_user_id`), hiding other users' private files from search and downloads.
+* Updated Bulk Upload to support per-item recipient email, Email OTP toggle, and Private Vault storage.
+
 = 2.1.1 =
 * Added custom WordPress.org plugin directory icon (128x128 & 256x256) and header banners (772x250 & 1544x500).
 * Added custom monochrome SVG menu icon in the WordPress admin sidebar.
@@ -101,6 +111,9 @@ Yes. Version 2.0.0 automatically reads the legacy `mwdownloads_files` metadata c
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.2.0 =
+Adds Private Vault storage (blocks direct URLs), signed expiring download links, 6-digit Email OTP verification, and per-user download ownership.
 
 = 2.1.0 =
 Adds Bulk Upload, Certificate Verification codes & widget, PDF/Image preview modal, optional PIN protection & expiration dates, and Settings & Analytics dashboard with CSV export.
